@@ -42,8 +42,9 @@ from ctypes import wintypes as w
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import calibrate, extend, keys, lupa, paths, rawkeys, screens, snap, taskbar, voice, volumen, win, zones
+from . import calibrate, extend, i18n, keys, lupa, paths, rawkeys, screens, snap, taskbar, voice, volumen, win, zones
 from .gaze import GazeError, GazeSource, open_source
+from .i18n import tr
 from .smooth import FixationFilter
 
 user32, kernel32 = win.user32, win.kernel32
@@ -118,52 +119,78 @@ class Press:
 
 def load_config(path: Path) -> dict:
     cfg = tomllib.loads(path.read_text(encoding="utf-8-sig"))  # -sig: Windows editors may add a BOM
+    if cfg.setdefault("language", "auto") not in i18n.CHOICES:
+        raise SystemExit(tr(f"mira.toml: language = {cfg['language']!r}; usa \"auto\" (el idioma de Windows), "
+                            "\"es\" o \"en\"",
+                            f"mira.toml: language = {cfg['language']!r}; use \"auto\" (the language of Windows), "
+                            "\"es\" or \"en\""))
     buttons, combos = {}, {}
     for key_name, action in (cfg.get("buttons") or {}).items():
         if action not in ACTIONS:
-            raise SystemExit(f"mira.toml: {key_name} = {action!r}; actions are {', '.join(ACTIONS)}")
-        if "+" in key_name:  # "Alt+Tab": a combination a long press sends
-            modifier, _, key = key_name.partition("+")
-            if modifier.strip().lower() not in MODIFIER_NAMES or "+" in key:
-                raise SystemExit(f"mira.toml: {key_name!r}; a combination is one of "
-                                 f"{', '.join(n.title() for n in MODIFIER_NAMES)}, '+' and a key, like \"Alt+Tab\"")
-            combos[(MODIFIER_NAMES[modifier.strip().lower()], keys.parse(key.strip()))] = action
-        else:
-            buttons[keys.parse(key_name)] = action
+            raise SystemExit(tr(f"mira.toml: {key_name} = {action!r}; las acciones son {', '.join(ACTIONS)}",
+                                f"mira.toml: {key_name} = {action!r}; actions are {', '.join(ACTIONS)}"))
+        try:
+            if "+" in key_name:  # "Alt+Tab": a combination a long press sends
+                modifier, _, key = key_name.partition("+")
+                if modifier.strip().lower() not in MODIFIER_NAMES or "+" in key:
+                    names = ", ".join(n.title() for n in MODIFIER_NAMES)
+                    raise SystemExit(tr(f"mira.toml: {key_name!r}; una combinación es {names}, '+' y una tecla, "
+                                        "como \"Alt+Tab\"",
+                                        f"mira.toml: {key_name!r}; a combination is one of {names}, '+' and a key, "
+                                        "like \"Alt+Tab\""))
+                combos[(MODIFIER_NAMES[modifier.strip().lower()], keys.parse(key.strip()))] = action
+            else:
+                buttons[keys.parse(key_name)] = action
+        except ValueError as exc:  # a key name Mira does not know
+            raise SystemExit(f"mira.toml: {exc}") from exc
     cfg["buttons"], cfg["combos"] = buttons, combos
     cfg.setdefault("presenter", DEFAULT_PRESENTER)
     if cfg.setdefault("ring", "always") not in RING_MODES:
-        raise SystemExit(f"mira.toml: ring = {cfg['ring']!r}; use {', '.join(map(repr, RING_MODES))}")
+        raise SystemExit(tr(f"mira.toml: ring = {cfg['ring']!r}; usa {', '.join(map(repr, RING_MODES))}",
+                            f"mira.toml: ring = {cfg['ring']!r}; use {', '.join(map(repr, RING_MODES))}"))
     if cfg.setdefault("voice", "cloud") not in voice.MODELS:
-        raise SystemExit(f"mira.toml: voice = {cfg['voice']!r}; use {' or '.join(map(repr, voice.MODELS))}")
+        raise SystemExit(tr(f"mira.toml: voice = {cfg['voice']!r}; usa {' o '.join(map(repr, voice.MODELS))}",
+                            f"mira.toml: voice = {cfg['voice']!r}; use {' or '.join(map(repr, voice.MODELS))}"))
     if not isinstance(cfg.setdefault("freefall", ""), str):
-        raise SystemExit(f"mira.toml: freefall = {cfg['freefall']!r}; use the folder of a Freefall install in quotes, "
-                         "or \"\" (no voice)")
+        raise SystemExit(tr(f"mira.toml: freefall = {cfg['freefall']!r}; usa la carpeta de una instalación de "
+                            "Freefall, entre comillas, o \"\" (sin voz)",
+                            f"mira.toml: freefall = {cfg['freefall']!r}; use the folder of a Freefall install in "
+                            "quotes, or \"\" (no voice)"))
     if not isinstance(cfg.setdefault("tracker", "tobii"), str):
-        raise SystemExit(f"mira.toml: tracker = {cfg['tracker']!r}; use \"tobii\", \"mouse\" or \"package.module:Class\"")
+        raise SystemExit(tr(f"mira.toml: tracker = {cfg['tracker']!r}; usa \"tobii\", \"mouse\" o "
+                            "\"paquete.modulo:Clase\"",
+                            f"mira.toml: tracker = {cfg['tracker']!r}; use \"tobii\", \"mouse\" or "
+                            "\"package.module:Class\""))
     snap_px = cfg.setdefault("snap_px", 0)
     if isinstance(snap_px, bool) or not isinstance(snap_px, int) or not 0 <= snap_px <= MAX_SNAP_PX:
-        raise SystemExit(f"mira.toml: snap_px = {snap_px!r}; use a whole number of pixels from 0 (off) "
-                         f"to {MAX_SNAP_PX}")
+        raise SystemExit(tr(f"mira.toml: snap_px = {snap_px!r}; usa un número entero de píxeles, de 0 (sin imán) "
+                            f"a {MAX_SNAP_PX}",
+                            f"mira.toml: snap_px = {snap_px!r}; use a whole number of pixels from 0 (off) "
+                            f"to {MAX_SNAP_PX}"))
     wrong = zones.problem(cfg.setdefault("ring_zones", []), cfg.setdefault("ring_zone_px", zones.DEFAULT_PX))
     if wrong:
         raise SystemExit(f"mira.toml: {wrong}")
     if not isinstance(cfg.setdefault("ring_on_target", True), bool):
-        raise SystemExit(f"mira.toml: ring_on_target = {cfg['ring_on_target']!r}; use true or false")
+        raise SystemExit(tr(f"mira.toml: ring_on_target = {cfg['ring_on_target']!r}; usa true o false",
+                            f"mira.toml: ring_on_target = {cfg['ring_on_target']!r}; use true or false"))
     zoom = cfg.setdefault("zoom", lupa.ZOOM)
     if isinstance(zoom, bool) or not isinstance(zoom, int) or not lupa.MIN_ZOOM <= zoom <= lupa.MAX_ZOOM:
-        raise SystemExit(f"mira.toml: zoom = {zoom!r}; use a whole number from {lupa.MIN_ZOOM} to {lupa.MAX_ZOOM}")
+        raise SystemExit(tr(f"mira.toml: zoom = {zoom!r}; usa un número entero de {lupa.MIN_ZOOM} a {lupa.MAX_ZOOM}",
+                            f"mira.toml: zoom = {zoom!r}; use a whole number from {lupa.MIN_ZOOM} to {lupa.MAX_ZOOM}"))
     speed = cfg.setdefault("scroll_speed", volumen.SPEED_NPS)
     if isinstance(speed, bool) or not isinstance(speed, (int, float)) or not (
             volumen.MIN_SPEED <= speed <= volumen.MAX_SPEED):
-        raise SystemExit(f"mira.toml: scroll_speed = {speed!r}; use notches per second from {volumen.MIN_SPEED} "
-                         f"to {volumen.MAX_SPEED}")
+        raise SystemExit(tr(f"mira.toml: scroll_speed = {speed!r}; usa vueltas de rueda por segundo, de "
+                            f"{volumen.MIN_SPEED} a {volumen.MAX_SPEED}",
+                            f"mira.toml: scroll_speed = {speed!r}; use notches per second from {volumen.MIN_SPEED} "
+                            f"to {volumen.MAX_SPEED}"))
     wrong = zones.problem(cfg.setdefault("lupa_zones", []), cfg.setdefault("lupa_zone_px", zones.DEFAULT_PX))
     if wrong:
         raise SystemExit(f"mira.toml: {wrong.replace('ring_zone', 'lupa_zone')}")
     dwell = cfg.setdefault("lupa_dwell_ms", round(lupa.DWELL_S * 1000))
     if isinstance(dwell, bool) or not isinstance(dwell, int) or not 300 <= dwell <= 5000:
-        raise SystemExit(f"mira.toml: lupa_dwell_ms = {dwell!r}; use milliseconds from 300 to 5000")
+        raise SystemExit(tr(f"mira.toml: lupa_dwell_ms = {dwell!r}; usa milisegundos, de 300 a 5000",
+                            f"mira.toml: lupa_dwell_ms = {dwell!r}; use milliseconds from 300 to 5000"))
     return cfg
 
 
@@ -301,7 +328,7 @@ class Mira:
         elif self.dwell and not any(q.released_at is None and not q.typed for q in self.presses.values()):
             screen = next((s for s in self.screens if s.name == self.where), self.screen)
             if self.dwell.feed(now, self.point, screen):
-                self.log.write(f"lupa: opened by itself, after {self.dwell.dwell_s:.1f} s looking at {self.where}")
+                self.log.write(f"lupa: opened by itself, after {self.dwell.dwell_s:.1f} s")  # never where
                 self._open_lupa()
         aim = self._aim()
         if self.snapping and not (self.view and self.view.covers(*aim)):  # under the lupa: asked once it hides
@@ -638,7 +665,9 @@ class Mira:
         hinst = kernel32.GetModuleHandleW(None)
         hook = user32.SetWindowsHookExW(WH_KEYBOARD_LL, self._hook_proc, hinst, 0)
         if not hook:
-            raise SystemExit(f"cannot listen to the keyboard (error {ctypes.get_last_error()})")
+            error = ctypes.get_last_error()
+            raise SystemExit(tr(f"Mira no puede escuchar el teclado (error {error})",
+                                f"Mira cannot listen to the keyboard (error {error})"))
         timer = user32.SetTimer(None, 0, TICK_MS, None)
         msg = w.MSG()
         try:
@@ -743,23 +772,31 @@ def quit_on_ctrl_c(tid: int) -> object:
 def learn(seconds: float, presenter: str) -> None:
     """Print each key (not letters or digits) and the device that sent it, so you can fill [buttons]
     and presenter in mira.toml."""
-    print(f"Press each presenter button ({seconds:.0f} s). Letters and digits from keyboards are not shown.")
+    print(tr(f"Presiona cada botón del presentador ({seconds:.0f} s). Las letras y los números de los teclados "
+             "no se muestran.",
+             f"Press each presenter button ({seconds:.0f} s). Letters and digits from keyboards are not shown."))
     if not presenter:
-        print("presenter is not set yet: the device column shows each key's sender; put your presenter's\n"
-              "VID_xxxx&PID_xxxx in mira.toml (presenter = \"...\"), then letters it sends are shown too.")
+        print(tr("presenter todavía no está puesto: la columna del dispositivo dice quién mandó cada tecla. Pon el\n"
+                 "VID_xxxx&PID_xxxx de tu presentador en mira.toml (presenter = \"...\"); así también se ven sus "
+                 "letras.",
+                 "presenter is not set yet: the device column shows each key's sender; put your presenter's\n"
+                 "VID_xxxx&PID_xxxx in mira.toml (presenter = \"...\"), then letters it sends are shown too."))
     down_at: dict[int, float] = {}
 
     def on_key(vk: int, up: bool, device: str) -> None:
-        who = "presenter" if rawkeys.is_device(device, presenter) else ("keyboard" if device else "no device named")
-        sender = f"  [{_vid_pid(device)}]" if device else ""
-        if (vk == 0x20 or 0x30 <= vk <= 0x5A) and who != "presenter":
+        from_presenter = rawkeys.is_device(device, presenter)
+        if (vk == 0x20 or 0x30 <= vk <= 0x5A) and not from_presenter:
             return  # your typing stays private; the presenter's letters are shown
+        who = tr("presentador", "presenter") if from_presenter else (
+            tr("teclado", "keyboard") if device else tr("sin dispositivo", "no device named"))
+        sender = f"  [{_vid_pid(device)}]" if device else ""
         if not up and vk not in down_at:
             down_at[vk] = time.monotonic()
-            print(f"  {keys.name(vk):<14} down  {who}{sender}", flush=True)
+            print(f"  {keys.name(vk):<14} {tr('presiona', 'down')}  {who}{sender}", flush=True)
         elif up:
             held = time.monotonic() - down_at.pop(vk, time.monotonic())
-            print(f"  {keys.name(vk):<14} up    {who}  (held {held:.1f} s){sender}", flush=True)
+            how_long = tr(f"(presionada {held:.1f} s)", f"(held {held:.1f} s)")
+            print(f"  {keys.name(vk):<14} {tr('suelta  ', 'up  ')}  {who}  {how_long}{sender}", flush=True)
 
     raw = rawkeys.RawKeys(on_key)
     keep = quit_on_ctrl_c(kernel32.GetCurrentThreadId())
@@ -793,14 +830,17 @@ def calibrate_screen(gaze: GazeSource,
         fix = calibrate.correct_tracker_screen(gaze, tracker)
         if fix:
             extend.save(fix)
-            print(f"Correction saved to {extend.STORE}; Mira uses it from its next start.")
+            print(tr(f"Corrección guardada en {extend.STORE}; Mira la usa desde su próximo arranque.",
+                     f"Correction saved to {extend.STORE}; Mira uses it from its next start."))
         elif extend.forget(tracker.device, place=extend.placement(tracker)):
-            print("The earlier correction of this screen was removed.")
+            print(tr("Se quitó la corrección anterior de esta pantalla.",
+                     "The earlier correction of this screen was removed."))
         return 0
     ext = calibrate.map_screen(gaze, tracker, target, free=free)
     if ext:
         extend.save(ext)
-        print(f"Saved to {extend.STORE}; Mira uses it from its next start.")
+        print(tr(f"Mapa guardado en {extend.STORE}; Mira lo usa desde su próximo arranque.",
+                 f"Saved to {extend.STORE}; Mira uses it from its next start."))
     return 0 if ext else 1
 
 
@@ -809,7 +849,8 @@ def tracker_screen(cfg: dict, all_screens: list[screens.Screen], gaze: GazeSourc
     is set up for another place, so its display area says nothing about where the Tobii is."""
     wanted = str(cfg.get("screen", "auto"))
     if not cfg.get("trust_tobii", True) and wanted.lower() == "auto":
-        raise ValueError('with trust_tobii = false, name the screen the Tobii sits on: screen = "DISPLAY3"')
+        raise ValueError(tr('con trust_tobii = false, di en qué pantalla está el Tobii: screen = "DISPLAY3"',
+                            'with trust_tobii = false, name the screen the Tobii sits on: screen = "DISPLAY3"'))
     if wanted.lower() == "auto" and gaze.mounted_on():
         wanted = gaze.mounted_on()  # the source knows (the mouse source: the screen it follows)
     return screens.pick_tracker_screen(all_screens, wanted, gaze.display_area_mm())
@@ -819,34 +860,52 @@ def _find_screen(all_screens: list[screens.Screen], name: str) -> screens.Screen
     for s in all_screens:
         if s.name.lower() == name.lower():
             return s
-    raise SystemExit(f"no screen named {name}; screens: {', '.join(s.name for s in all_screens)}")
+    names = ", ".join(s.name for s in all_screens)
+    raise SystemExit(tr(f"no hay una pantalla llamada {name}; pantallas: {names}",
+                        f"no screen named {name}; screens: {names}"))
 
 
 def init_config(source: Path | None) -> int:
-    """--init: copy Mira's default settings (or the file named) to ~/.config/mira/mira.toml, to edit there."""
+    """--init: copy Mira's default settings (or the file named) to ~/.config/mira/mira.toml, to edit there.
+    The defaults come with their comments in the language in use (mira.toml or mira.en.toml)."""
     if paths.USER_CONFIG.is_file():
-        print(f"{paths.USER_CONFIG} already exists: edit it there (nothing was copied)")
+        print(tr(f"{paths.USER_CONFIG} ya existe: edítalo ahí (no se copió nada)",
+                 f"{paths.USER_CONFIG} already exists: edit it there (nothing was copied)"))
         return 1
-    src = source or paths.DEFAULT_CONFIG
+    src = source or paths.default_config(i18n.current())
     load_config(src)  # a file with a mistake is not copied
     paths.CONFIG_DIR.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(src, paths.USER_CONFIG)
-    print(f"Copied {src} to {paths.USER_CONFIG}. Edit it there; Mira reads it at its next start.")
+    print(tr(f"Copié {src} a {paths.USER_CONFIG}. Edítalo ahí; Mira lo lee la próxima vez que arranque.",
+             f"Copied {src} to {paths.USER_CONFIG}. Edit it there; Mira reads it at its next start."))
     return 0
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(prog="mira", description="Look and click: gaze from an eye tracker + presenter buttons")
+    i18n.use(i18n.language_of(paths.config_named(sys.argv[1:])))  # --help and --init speak your language
+    ap = argparse.ArgumentParser(prog="mira", description=tr(
+        "Mira y haz clic: la mirada de un rastreador + los botones de un presentador",
+        "Look and click: gaze from an eye tracker + presenter buttons"))
     ap.add_argument("--config", type=Path, default=None,
-                    help=f"settings file (default: {paths.USER_CONFIG} if it exists, else Mira's defaults)")
-    ap.add_argument("--dll", type=Path, default=None, help="Tobii's tobii_stream_engine.dll, if not where Tobii puts it")
-    ap.add_argument("--learn", action="store_true", help="show what each key sends and from which device, then exit")
-    ap.add_argument("--seconds", type=float, default=60.0, help="how long --learn listens")
-    ap.add_argument("--extend", metavar="SCREEN",
-                    help="map another screen (e.g. DISPLAY3) by looking at targets; with the tracker's own "
-                         "screen, measure its accuracy instead")
-    ap.add_argument("--init", nargs="?", const="", metavar="FILE",
-                    help=f"copy the default settings (or FILE, e.g. examples/...toml) to {paths.USER_CONFIG}")
+                    help=tr(f"archivo de ajustes (si no: {paths.USER_CONFIG} si existe, si no los de fábrica de Mira)",
+                            f"settings file (default: {paths.USER_CONFIG} if it exists, else Mira's defaults)"))
+    ap.add_argument("--dll", type=Path, default=None,
+                    help=tr("el tobii_stream_engine.dll de Tobii, si no está donde lo pone Tobii",
+                            "Tobii's tobii_stream_engine.dll, if not where Tobii puts it"))
+    ap.add_argument("--learn", action="store_true",
+                    help=tr("muestra qué manda cada tecla y desde qué dispositivo, y sale",
+                            "show what each key sends and from which device, then exit"))
+    ap.add_argument("--seconds", type=float, default=60.0,
+                    help=tr("cuánto tiempo escucha --learn", "how long --learn listens"))
+    ap.add_argument("--extend", metavar=tr("PANTALLA", "SCREEN"),
+                    help=tr("mapea otra pantalla (por ejemplo DISPLAY3) mirando unos puntos; con la pantalla del "
+                            "rastreador, mide su precisión",
+                            "map another screen (e.g. DISPLAY3) by looking at targets; with the tracker's own "
+                            "screen, measure its accuracy instead"))
+    ap.add_argument("--init", nargs="?", const="", metavar=tr("ARCHIVO", "FILE"),
+                    help=tr(f"copia los ajustes de fábrica (o ARCHIVO, por ejemplo examples/...toml) a "
+                            f"{paths.USER_CONFIG}",
+                            f"copy the default settings (or FILE, e.g. examples/...toml) to {paths.USER_CONFIG}"))
     args = ap.parse_args()
 
     if args.init is not None:
@@ -854,6 +913,7 @@ def main() -> int:
     screens.make_dpi_aware()
     config_path = args.config or paths.config_file()
     cfg = load_config(config_path)
+    i18n.use(cfg["language"])
     if args.dll:
         cfg["tobii_dll"] = str(args.dll)
     if args.learn:
@@ -863,19 +923,19 @@ def main() -> int:
     try:
         gaze = open_source(cfg)
     except GazeError as exc:
-        print(f"tracker: {exc}")
+        print(tr(f"rastreador: {exc}", f"tracker: {exc}"))
         return 2
     try:
         try:
             gaze.start()
         except GazeError as exc:
-            print(f"tracker: {exc}")
+            print(tr(f"rastreador: {exc}", f"tracker: {exc}"))
             return 2
         all_screens = screens.list_screens()
         try:
             screen, why = tracker_screen(cfg, all_screens, gaze)
         except ValueError as exc:
-            print(f"screen: {exc}")
+            print(tr(f"pantalla: {exc}", f"screen: {exc}"))
             return 2
         free = not cfg.get("trust_tobii", True)
 
@@ -883,88 +943,132 @@ def main() -> int:
             return calibrate_screen(gaze, screen, _find_screen(all_screens, args.extend), free)
 
         extensions, notes = extend.load(all_screens, place=extend.placement(screen, free))
+        size = f"{screen.width}x{screen.height}"
         print(f"mira: {gaze.name}")
-        print(f"settings: {config_path}")
-        print(f"screen: {why} ({screen.width}x{screen.height} at {screen.left},{screen.top})")
+        print(tr(f"ajustes: {config_path}", f"settings: {config_path}"))
+        print(tr(f"pantalla: {why} ({size} en {screen.left},{screen.top})",
+                 f"screen: {why} ({size} at {screen.left},{screen.top})"))
         if free:
-            print("  free: Tobii Experience is not set up for this place; only Mira's maps place your gaze")
+            print(tr("  modo libre: Tobii Experience no está configurado para este lugar; sólo los mapas de Mira "
+                     "ubican tu mirada",
+                     "  free: Tobii Experience is not set up for this place; only Mira's maps place your gaze"))
             if not extensions:
-                print("  no maps yet for this place: run python -m mira.probar --pantallas")
+                print(tr("  todavía no hay mapas para este lugar: corre python -m mira.probar --pantallas",
+                         "  no maps yet for this place: run python -m mira.probar --screens"))
         for e in extensions:
-            what = "mapped" if free else ("corrected" if e.screen.device == screen.device else "also")
-            print(f"  {what} {e.screen.name}: calibrated {e.fitted}, typical error {e.error_px:.0f} px")
+            if free:
+                what = tr("con mapa", "mapped")
+            elif e.screen.device == screen.device:
+                what = tr("corregida", "corrected")
+            else:
+                what = tr("también", "also")
+            print(tr(f"  {what} {e.screen.name}: calibrada el {e.fitted}, error típico {e.error_px:.0f} px",
+                     f"  {what} {e.screen.name}: calibrated {e.fitted}, typical error {e.error_px:.0f} px"))
         for n in notes:
             print(f"  {n}")
         if cfg["buttons"]:
-            print(f"presenter: {cfg['presenter'] or 'any keyboard (set presenter in mira.toml: python -m mira --learn)'}")
+            who = cfg["presenter"] or tr("cualquier teclado (pon presenter en mira.toml: python -m mira --learn)",
+                                         "any keyboard (set presenter in mira.toml: python -m mira --learn)")
+            print(tr(f"presentador: {who}", f"presenter: {who}"))
             for vk, action in cfg["buttons"].items():
                 print(f"  {keys.name(vk):<14} -> {action}")
             for (modifier, vk), action in cfg["combos"].items():
                 print(f"  {keys.name(modifier) + '+' + keys.name(vk):<14} -> {action}")
         else:
-            print("  no buttons set: the ring shows your gaze; fill [buttons] in mira.toml to click")
-        print("Ctrl+C here quits.")
+            print(tr("  sin botones: el anillo muestra tu mirada; llena [buttons] en mira.toml para hacer clic",
+                     "  no buttons set: the ring shows your gaze; fill [buttons] in mira.toml to click"))
+        print(tr("Ctrl+C aquí cierra Mira.", "Ctrl+C here quits."))
 
         if "voice" in set(cfg["buttons"].values()) | set(cfg["combos"].values()):
             if not cfg["freefall"]:
-                print("voice: off (set freefall in mira.toml to the folder of a Freefall install)")
+                print(tr("voz: apagada (pon en freefall, en mira.toml, la carpeta de una instalación de Freefall)",
+                         "voice: off (set freefall in mira.toml to the folder of a Freefall install)"))
             else:
                 problem = voice.problem(cfg["freefall"])
-                print(f"voice: {problem}" if problem else
-                      f"voice: Freefall from {cfg['freefall']}, with no window, model "
-                      f"{voice.LOCAL_MODEL + ' (local)' if cfg['voice'] == 'local' else 'from its config.toml'}")
-        print("as administrator: yes" if ctypes.windll.shell32.IsUserAnAdmin() else
-              "as administrator: no (mira.cmd starts it as administrator)")
+                local = cfg["voice"] == "local"
+                if problem:
+                    print(tr(f"voz: {problem}", f"voice: {problem}"))
+                else:
+                    model = voice.LOCAL_MODEL + " (local)" if local else tr("el de su config.toml",
+                                                                             "from its config.toml")
+                    print(tr(f"voz: Freefall de {cfg['freefall']}, sin ventana, modelo {model}",
+                             f"voice: Freefall from {cfg['freefall']}, with no window, model {model}"))
+        print(tr("como administrador: sí", "as administrator: yes") if ctypes.windll.shell32.IsUserAnAdmin() else
+              tr("como administrador: no (mira.cmd la abre como administrador)",
+                 "as administrator: no (mira.cmd starts it as administrator)"))
         closed = close_older_miras()
         if closed:
-            print(f"closed the Mira that was already running ({len(closed)} window{'s' * (len(closed) > 1)})")
+            n, s = len(closed), "s" * (len(closed) > 1)
+            print(tr(f"se cerró la Mira que ya estaba abierta ({n} ventana{s})",
+                     f"closed the Mira that was already running ({n} window{s})"))
             time.sleep(0.5)  # its hook, ring and lock go with it
         lock = only_one()
         if lock is None:
-            print("Mira is already running (look for its window, maybe as administrator); close it first")
+            print(tr("Mira ya está abierta (busca su ventana, quizá como administrador); ciérrala primero",
+                     "Mira is already running (look for its window, maybe as administrator); close it first"))
             return 2
         app = Mira(cfg, gaze, screen, extensions)
         if app.snapping and app.snapping.error:
-            print(f"snap: off, UI Automation did not start ({app.snapping.error}); clicks land where you look")
+            print(tr(f"imán: apagado, UI Automation no arrancó ({app.snapping.error}); el clic cae donde miras",
+                     f"snap: off, UI Automation did not start ({app.snapping.error}); clicks land where you look"))
         elif app.snapping:
-            print(f"snap: a click goes to the nearest small button, tab or icon up to {cfg['snap_px']} px "
-                  f"from your gaze")
+            print(tr(f"imán: el clic va al botón, pestaña o ícono chico más cercano, hasta a {cfg['snap_px']} px "
+                     f"de tu mirada",
+                     f"snap: a click goes to the nearest small button, tab or icon up to {cfg['snap_px']} px "
+                     f"from your gaze"))
         if app.ring and app.ring_zones:
-            print(f"ring: also shows in {', '.join(app.ring_zones)} ({app.ring_zone_px} px)"
-                  + (", over the button a click would hit" if app.snapping and app.ring_on_target else ""))
+            where = f"{', '.join(app.ring_zones)} ({app.ring_zone_px} px)"
+            if app.snapping and app.ring_on_target:
+                where += tr(", sobre el botón que recibiría el clic", ", over the button a click would hit")
+            print(tr(f"anillo: también se ve en {where}", f"ring: also shows in {where}"))
         if app.lens:
-            print(f"lupa: {app.zoom}x, in the middle of the screen you look at; the click lands on the real spot; "
-                  f"its X, its button again, any other, or {lupa.OPEN_S:.0f} s closes it")
+            print(tr(f"lupa: {app.zoom}x, al centro de la pantalla que miras; el clic cae en el punto de verdad; "
+                     f"la cierran su X, su botón otra vez, cualquier otro o {lupa.OPEN_S:.0f} s",
+                     f"lupa: {app.zoom}x, in the middle of the screen you look at; the click lands on the real spot; "
+                     f"its X, its button again, any other, or {lupa.OPEN_S:.0f} s closes it"))
         if app.dwell:
-            print(f"lupa: opens by itself after {app.dwell.dwell_s:.1f} s looking steadily at "
-                  f"{', '.join(app.dwell.names)} ({app.dwell.px} px)")
+            where = f"{', '.join(app.dwell.names)} ({app.dwell.px} px)"
+            print(tr(f"lupa: se abre sola tras {app.dwell.dwell_s:.1f} s de mirar quieto {where}",
+                     f"lupa: opens by itself after {app.dwell.dwell_s:.1f} s looking steadily at {where}"))
         keep = quit_on_ctrl_c(app.tid)
         threading.Thread(target=_report, args=(app,), daemon=True).start()
         app.run()
         del keep
-        print("Mira stopped")
+        print(tr("Mira se detuvo", "Mira stopped"))
         return 0
     finally:
         gaze.stop()
 
 
-def _report(app: Mira) -> None:
+# What the tracker says when it is not "ok" (gaze.GazeSource.status), in Spanish.
+STATUS_ES = {"starting": "arrancando", "paused": "en pausa", "reconnecting": "reconectando"}
 
+
+def status_line(app: Mira) -> str:
+    """Which screen the gaze is on, keys typed back, clicks snapped: the line _report prints."""
+    if not app.gaze_on:
+        now = tr("mirada apagada (su botón la enciende otra vez)", "gaze off (its button turns it on again)")
+    elif app.gaze.status != "ok":
+        now = tr(f"rastreador {STATUS_ES.get(app.gaze.status, app.gaze.status)}", f"tracker {app.gaze.status}")
+    elif app.point:
+        now = tr(f"mirada en {app.where}", f"gaze on {app.where}")
+    else:
+        now = tr("sin mirada en ninguna pantalla", "no gaze on any screen")
+    if app.given_back:
+        now += tr(f"; {app.given_back} teclas del teclado pasaron", f"; {app.given_back} keyboard keys passed through")
+    if app.snapping and app.clicks:
+        now += tr(f"; imán en {app.snapped} de {app.clicks} clics", f"; snapped {app.snapped} of {app.clicks} clicks")
+        if app.too_slow:
+            now += tr(f" ({app.too_slow} sin tiempo para buscar)", f" ({app.too_slow} too slow to look)")
+    return now
+
+
+def _report(app: Mira) -> None:
     """One status line when something changes: which screen the gaze is on, keys typed back."""
     last = None
     while True:
         time.sleep(2)
-        now = f"gaze on {app.where}" if app.point else "no gaze on any screen"
-        if not app.gaze_on:
-            now = "gaze off (its button turns it on again)"
-        elif app.gaze.status != "ok":
-            now = f"tracker {app.gaze.status}"
-        if app.given_back:
-            now += f"; {app.given_back} keyboard keys passed through"
-        if app.snapping and app.clicks:
-            now += f"; snapped {app.snapped} of {app.clicks} clicks"
-            if app.too_slow:
-                now += f" ({app.too_slow} too slow to look)"
+        now = status_line(app)
         if now != last:
             print(f"  [{time.strftime('%H:%M:%S')}] {now}", flush=True)
             last = now

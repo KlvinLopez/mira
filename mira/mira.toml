@@ -4,6 +4,9 @@
 # carpeta (python -m mira --init) y edítalo ahí: %USERPROFILE%\.config\mira\mira.toml
 # Hay un ejemplo completo, ya probado, en examples\tobii-et5-baseus.toml.
 
+# Idioma de Mira: "auto" (el de Windows), "es" (español) o "en" (inglés).
+language = "auto"
+
 # El rastreador de mirada: "tobii" (Tobii Eye Tracker 5 y parecidos, con Tobii
 # Experience instalado), "mouse" (sin rastreador: el mouse hace de mirada, para
 # probar Mira) o "paquete.modulo:Clase" para uno tuyo (ver mira/gaze.py).

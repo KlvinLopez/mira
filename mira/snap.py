@@ -545,9 +545,11 @@ def page_end(x: int, y: int, up: bool, done: Callable[[tuple[str, float] | None,
 
 def main() -> int:
     """Once a second, what a click at the mouse pointer would snap to. Clicks nothing."""
-    from . import screens
+    from . import i18n, paths, screens
     from . import win
+    from .i18n import tr
 
+    i18n.use(i18n.language_of(paths.config_file()))
     seconds = float(sys.argv[1]) if len(sys.argv) > 1 else 20.0
     snap_px = int(sys.argv[2]) if len(sys.argv) > 2 else 24
     screens.make_dpi_aware()
@@ -555,14 +557,19 @@ def main() -> int:
     if worker.error:
         print(f"UI Automation: {worker.error}")
         return 1
-    print(f"Point with the mouse; a click would land on... (snap_px {snap_px}, {seconds:.0f} s, clicks nothing)")
+    print(tr(f"Apunta con el mouse; un clic caería en... (snap_px {snap_px}, {seconds:.0f} s, no hace clic)",
+             f"Point with the mouse; a click would land on... (snap_px {snap_px}, {seconds:.0f} s, clicks nothing)"))
     end = time.monotonic() + seconds
     while time.monotonic() < end:
         x, y = win.pointer_pos()
         worker.look(x, y)
         time.sleep(0.4)  # as if you looked there a moment before pressing
         s = worker.snap(x, y)  # ms: how long the click would wait
-        moved = f"moved {math.hypot(s.at[0] - x, s.at[1] - y):.0f} px" if s.at else "the pointer itself"
+        if s.at:
+            d = math.hypot(s.at[0] - x, s.at[1] - y)
+            moved = tr(f"movido {d:.0f} px", f"moved {d:.0f} px")
+        else:
+            moved = tr("el puntero mismo", "the pointer itself")
         print(f"  {s.ms:5.1f} ms  {moved:<18} {s.why}", flush=True)
         time.sleep(0.6)
     worker.close()

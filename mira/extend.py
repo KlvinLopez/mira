@@ -28,6 +28,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import homography, paths
+from .i18n import tr
 from .screens import Screen
 
 STORE = paths.SCREENS
@@ -52,8 +53,8 @@ def placement(tracker: Screen, free: bool = False) -> str:
 
 def _place_name(place: str, screens: list[Screen]) -> str:
     device, _, mode = place.partition("|")
-    name = next((s.name for s in screens if s.device == device), "another screen")
-    return f"{name} (free)" if mode else name
+    name = next((s.name for s in screens if s.device == device), tr("otra pantalla", "another screen"))
+    return tr(f"{name} (modo libre)", f"{name} (free)") if mode else name
 
 
 def _rect(s: Screen) -> list[int]:
@@ -71,7 +72,9 @@ def load(screens: list[Screen], path: Path = STORE, place: str | None = None) ->
     for e in data.get("screen", []):
         s = by_device.get(e.get("device"))
         if s is None or _rect(s) != list(e.get("rect", [])):
-            notes.append(f"{e.get('device')}: moved or gone since it was mapped; map it again with --extend")
+            device = e.get("device")
+            notes.append(tr(f"{device}: se movió o ya no está desde que se mapeó; mapéala otra vez con --extend",
+                            f"{device}: moved or gone since it was mapped; map it again with --extend"))
             continue
         fitted_with = str(e.get("tracker", ""))
         if place is not None and fitted_with and fitted_with != place:
@@ -82,7 +85,8 @@ def load(screens: list[Screen], path: Path = STORE, place: str | None = None) ->
         out.append(Extension(s, h, float(e.get("error_px", 0)), int(e.get("points", 0)), str(e.get("fitted", "")),
                              fitted_with))
     mapped = {e.screen.name for e in out}
-    notes += [f"{name}: mapped only with the Tobii on {was}; map it again with --extend"
+    notes += [tr(f"{name}: sólo tiene mapa con el Tobii en {was}; mapéala otra vez con --extend",
+                 f"{name}: mapped only with the Tobii on {was}; map it again with --extend")
               for name, was in elsewhere.items() if name not in mapped]
     return out, notes
 

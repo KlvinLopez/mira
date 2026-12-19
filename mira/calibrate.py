@@ -29,6 +29,7 @@ from . import win
 from .extend import Extension, placement
 from .screens import Screen
 from .gaze import GazeSource
+from .i18n import tr
 
 user32 = win.user32
 user32.PeekMessageW.argtypes = [ctypes.POINTER(w.MSG), w.HWND, w.UINT, w.UINT, w.UINT]
@@ -124,10 +125,15 @@ def _why_lost(samples, start: float, now: float, best: float, elsewhere: bool) -
     seen = sum(1 for t, xy in samples if xy is not None and t >= now - span) / max(span * SAMPLE_HZ, 1)
     seen = min(seen, 1.0)
     if elsewhere:
-        return "LOST: your gaze held still, but not on this dot (still on the last one, or on another screen)"
+        return tr("PERDIDO: tu mirada se quedó quieta, pero no en este punto (seguía en el anterior, o en otra "
+                  "pantalla)",
+                  "LOST: your gaze held still, but not on this dot (still on the last one, or on another screen)")
     if seen < 0.5:
-        return f"LOST: the tracker saw your eyes only {seen:.0%} of the time"
-    return f"LOST: the tracker saw your eyes {seen:.0%} of the time, but they never held still (best {best:.0%})"
+        return tr(f"PERDIDO: el rastreador vio tus ojos sólo el {seen:.0%} del tiempo",
+                  f"LOST: the tracker saw your eyes only {seen:.0%} of the time")
+    return tr(f"PERDIDO: el rastreador vio tus ojos el {seen:.0%} del tiempo, pero nunca se quedaron quietos "
+              f"(lo más: {best:.0%})",
+              f"LOST: the tracker saw your eyes {seen:.0%} of the time, but they never held still (best {best:.0%})")
 
 
 summary: list[dict] = []  # one entry per screen calibrated in this run, for a final comparison
@@ -144,7 +150,7 @@ def look_at_targets(gaze: GazeSource, target: Screen, out=print, plausible=None,
     grid = grid or targets(target)
     previous = None
     try:
-        curtain.show("Calibrando esta pantalla")
+        curtain.show(tr("Calibrando esta pantalla", "Calibrating this screen"))
         pump(INTRO_S)
         curtain.show()
         for i, (fx, fy) in enumerate(grid, 1):
@@ -171,24 +177,33 @@ def look_at_targets(gaze: GazeSource, target: Screen, out=print, plausible=None,
                 dot.finish()
                 pump(DONE_S)
                 previous = seen
-                note = f"reached ({len(run)} samples held still)"
+                note = tr(f"alcanzado ({len(run)} muestras quietas)", f"reached ({len(run)} samples held still)")
             else:
                 now = clock()
                 note = _why_lost(gaze.since(shown + look), shown + look, now, best, elsewhere)
-            out(f"  {i:>2}/{len(grid)}  dot at {fx:.0%} across, {fy:.0%} down: {note}")
+            out(tr(f"  {i:>2}/{len(grid)}  punto a {fx:.0%} de ancho y {fy:.0%} de alto: {note}",
+                   f"  {i:>2}/{len(grid)}  dot at {fx:.0%} across, {fy:.0%} down: {note}"))
             results.append(((x, y), seen))
     finally:
         dot.close()  # destroyed, not just hidden: no window may outlive its Python code
         curtain.close()
-    out(f"  reach on {target.name} (o reached, x lost), as the dots sit on the screen:")
+    out(tr(f"  alcance en {target.name} (o alcanzado, x perdido), como están los puntos en la pantalla:",
+           f"  reach on {target.name} (o reached, x lost), as the dots sit on the screen:"))
     cols = len({fx for fx, _ in grid})
     marks = ["o" if seen else "x" for _, seen in results]
     for r in range(0, len(marks), cols):
         out("      " + " ".join(marks[r:r + cols]))
     head = gaze.head(max_age_s=1.0)
-    out(f"  head position from the tracker: {'yes' if head else 'no'} (a later version can use it to follow your head)")
+    out(tr(f"  posición de la cabeza desde el rastreador: {'sí' if head else 'no'} (una versión futura puede "
+           "usarla para seguir tu cabeza)",
+           f"  head position from the tracker: {'yes' if head else 'no'} (a later version can use it to follow "
+           "your head)"))
     summary.append({"screen": target.name, "reached": sum(1 for _, v in results if v), "total": len(results)})
     return results
+
+
+# The kinds of map best_map fits, as the Spanish output names them.
+KIND_ES = {"perspective": "en perspectiva", "affine": "afín"}
 
 
 def _mm(target: Screen, px: float) -> str:
@@ -214,21 +229,32 @@ def _pairs(results):
 
 
 def correct_tracker_screen(gaze: GazeSource, tracker: Screen, out=print) -> Extension | None:
-    out(f"Calibrating {tracker.name}, the tracker's own screen: look at each dot. Amber: find it.")
-    out("The ring fills while your gaze holds still on its centre; full, it moves on by itself.")
+    out(tr(f"Calibrando {tracker.name}, la pantalla del propio rastreador: mira cada punto. Naranja: búscalo.",
+           f"Calibrating {tracker.name}, the tracker's own screen: look at each dot. Amber: find it."))
+    out(tr("El anillo se llena mientras tu mirada se queda quieta en su centro; lleno, pasa solo al siguiente.",
+           "The ring fills while your gaze holds still on its centre; full, it moves on by itself."))
     results = look_at_targets(gaze, tracker, out)
     src, dst = _pairs(results)
     if len(src) < MIN_POINTS:
-        out(f"Only {len(src)} of {len(results)} dots reached: is Tobii Experience seeing your eyes? Nothing saved.")
+        out(tr(f"Sólo {len(src)} de {len(results)} puntos alcanzados: ¿Tobii Experience ve tus ojos? "
+               "No se guardó nada.",
+               f"Only {len(src)} of {len(results)} dots reached: is Tobii Experience seeing your eyes? "
+               "Nothing saved."))
         return None
     raw = [((px - x) ** 2 + (py - y) ** 2) ** 0.5 for (gx, gy), (x, y) in zip(src, dst)
            for px, py in [tracker.to_pixels(gx, gy)]]
     raw_err = statistics.median(raw)
     h, err, worst, kind = best_map(src, dst)
-    out(f"Tobii's own error on {tracker.name}: typical {raw_err:.0f} px{_mm(tracker, raw_err)}, worst {max(raw):.0f} px.")
-    out(f"With Mira's correction ({kind}): typical {err:.0f} px{_mm(tracker, err)}, worst {worst:.0f} px.")
+    out(tr(f"Error del propio Tobii en {tracker.name}: típico {raw_err:.0f} px{_mm(tracker, raw_err)}, "
+           f"el peor {max(raw):.0f} px.",
+           f"Tobii's own error on {tracker.name}: typical {raw_err:.0f} px{_mm(tracker, raw_err)}, "
+           f"worst {max(raw):.0f} px."))
+    out(tr(f"Con la corrección de Mira ({KIND_ES.get(kind, kind)}): típico {err:.0f} px{_mm(tracker, err)}, "
+           f"el peor {worst:.0f} px.",
+           f"With Mira's correction ({kind}): typical {err:.0f} px{_mm(tracker, err)}, worst {worst:.0f} px."))
     if err > raw_err * KEEP_IF_BETTER or raw_err - err < MIN_GAIN_PX:
-        out("The correction does not help enough: Mira keeps Tobii's own calibration here.")
+        out(tr("La corrección no ayuda lo suficiente: aquí Mira se queda con la calibración del propio Tobii.",
+               "The correction does not help enough: Mira keeps Tobii's own calibration here."))
         summary[-1]["error_px"] = raw_err
         return None
     summary[-1]["error_px"] = err
@@ -238,9 +264,16 @@ def correct_tracker_screen(gaze: GazeSource, tracker: Screen, out=print) -> Exte
 def map_screen(gaze: GazeSource, tracker: Screen, target: Screen, out=print, free: bool = False) -> Extension | None:
     """Map target from the tracker's gaze. free: Tobii Experience is not set up for the tracker's
     place, so its 0..1 plane matches no screen and every screen, its own included, needs a map."""
-    where = f"the Tobii on {tracker.name}" + (" (free: Tobii Experience not set up there)" if free else "")
-    out(f"Mapping {target.name} from {where}. Sit as you usually do and look at each dot")
-    out("on that screen. The ring fills while your gaze holds still on its centre; full, it moves on by itself.")
+    if free:
+        where = tr(f"el Tobii en {tracker.name} (modo libre: Tobii Experience no está configurado ahí)",
+                   f"the Tobii on {tracker.name} (free: Tobii Experience not set up there)")
+    else:
+        where = tr(f"el Tobii en {tracker.name}", f"the Tobii on {tracker.name}")
+    out(tr(f"Mapeando {target.name} desde {where}. Siéntate como siempre y mira cada punto",
+           f"Mapping {target.name} from {where}. Sit as you usually do and look at each dot"))
+    out(tr("de esa pantalla. El anillo se llena mientras tu mirada se queda quieta en su centro; lleno, pasa solo "
+           "al siguiente.",
+           "on that screen. The ring fills while your gaze holds still on its centre; full, it moves on by itself."))
 
     def plausible(gx, gy):  # a hold well inside the tracker's own screen is not on this one
         return not (0.05 < gx < 0.95 and 0.05 < gy < 0.95)
@@ -248,10 +281,15 @@ def map_screen(gaze: GazeSource, tracker: Screen, target: Screen, out=print, fre
     results = look_at_targets(gaze, target, out, None if free else plausible)
     src, dst = _pairs(results)
     if len(src) < MIN_POINTS:
-        out(f"Only {len(src)} of {len(results)} dots reached: the tracker loses your eyes on {target.name}. No map saved.")
+        out(tr(f"Sólo {len(src)} de {len(results)} puntos alcanzados: el rastreador pierde tus ojos en "
+               f"{target.name}. No se guardó ningún mapa.",
+               f"Only {len(src)} of {len(results)} dots reached: the tracker loses your eyes on {target.name}. "
+               "No map saved."))
         return None
     h, err, worst, kind = best_map(src, dst)
-    out(f"Map for {target.name}: {len(src)} of {len(results)} dots reached; {kind} map, "
-        f"typical error {err:.0f} px{_mm(target, err)}, worst {worst:.0f} px.")
+    out(tr(f"Mapa de {target.name}: {len(src)} de {len(results)} puntos alcanzados; mapa {KIND_ES.get(kind, kind)}, "
+           f"error típico {err:.0f} px{_mm(target, err)}, el peor {worst:.0f} px.",
+           f"Map for {target.name}: {len(src)} of {len(results)} dots reached; {kind} map, "
+           f"typical error {err:.0f} px{_mm(target, err)}, worst {worst:.0f} px."))
     summary[-1]["error_px"] = err
     return Extension(target, h, err, len(src), datetime.date.today().isoformat(), placement(tracker, free))

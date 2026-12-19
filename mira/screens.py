@@ -7,6 +7,8 @@ import subprocess
 from ctypes import wintypes as w
 from dataclasses import dataclass
 
+from .i18n import tr
+
 
 @dataclass(frozen=True)
 class Screen:
@@ -100,17 +102,22 @@ def pick_tracker_screen(
     if wanted and wanted.lower() != "auto":
         for s in screens:
             if s.name.lower() == wanted.lower():
-                return s, f"{s.name} from the config"
-        raise ValueError(f"no screen named {wanted}; screens: {', '.join(s.name for s in screens)}")
+                return s, tr(f"{s.name}, según los ajustes", f"{s.name} from the config")
+        names = ", ".join(s.name for s in screens)
+        raise ValueError(tr(f"no hay una pantalla llamada {wanted}; pantallas: {names}",
+                            f"no screen named {wanted}; screens: {names}"))
     if area_mm is None:
-        raise ValueError(
+        raise ValueError(tr(
+            "Tobii todavía no tiene una pantalla configurada: en Tobii Experience, configura la pantalla donde "
+            "está montado el rastreador y calibra, o pon la pantalla en mira.toml (screen = \"DISPLAY2\")",
             "Tobii has no screen set up yet: in Tobii Experience, set up the display the tracker is "
             "mounted on and calibrate, or name the screen in mira.toml (screen = \"DISPLAY2\")"
-        )
+        ))
     aw, ah = area_mm
     candidates = [s for s in screens if s.size_mm]
     if not candidates:
-        raise ValueError("cannot read the screens' physical sizes; name the screen in mira.toml")
+        raise ValueError(tr("no se pueden leer los tamaños físicos de las pantallas; pon la pantalla en mira.toml",
+                            "cannot read the screens' physical sizes; name the screen in mira.toml"))
 
     def miss(s: Screen) -> float:
         sw, sh = s.size_mm  # type: ignore[misc]
@@ -120,5 +127,7 @@ def pick_tracker_screen(
     ties = [s for s in candidates if abs(miss(s) - miss(best)) < 1e-6]
     if len(ties) > 1:
         names = ", ".join(s.name for s in ties)
-        raise ValueError(f"screens {names} match Tobii's display equally; name one in mira.toml")
-    return best, f"{best.name}: matches Tobii's display area {aw:.0f}x{ah:.0f} mm"
+        raise ValueError(tr(f"las pantallas {names} se parecen igual a la de Tobii; pon una en mira.toml",
+                            f"screens {names} match Tobii's display equally; name one in mira.toml"))
+    return best, tr(f"{best.name}: coincide con el área de pantalla de Tobii, {aw:.0f}x{ah:.0f} mm",
+                    f"{best.name}: matches Tobii's display area {aw:.0f}x{ah:.0f} mm")

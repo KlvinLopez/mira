@@ -7,6 +7,12 @@ samples move the pointer and are never written to disk or sent anywhere.
 
 This is the only module that talks to the tracker. gaze.py has the interface
 Mira reads, for adding other eye trackers.
+
+Where the declarations below come from: every function, struct, callback type and constant is the one
+in Tobii's public Stream Engine 4.x headers (tobii.h, tobii_streams.h, tobii_config.h), written again
+for ctypes; the calling convention is theirs too (cdecl). Nothing was taken from the DLL itself, and
+no Tobii header or file is copied into Mira. The rest is Mira's own choices: where Tobii Experience
+puts the DLL, and treating a driver error like a dropped connection.
 """
 
 from __future__ import annotations
@@ -18,6 +24,7 @@ from ctypes import CFUNCTYPE, POINTER, Structure, c_char_p, c_float, c_int, c_in
 from pathlib import Path
 
 from .gaze import GazeError, GazeSource
+from .i18n import tr
 
 DEFAULT_DLL = Path(r"C:\Program Files\Tobii\Tobii EyeX\tobii_stream_engine.dll")
 
@@ -76,8 +83,10 @@ class TobiiGaze(GazeSource):
     # -- GazeSource -------------------------------------------------------
     def start(self) -> None:
         if not self.dll_path.is_file():
-            raise TobiiError(f"no Tobii Stream Engine at {self.dll_path}: install Tobii Experience "
-                             "(or set tobii_dll in mira.toml)")
+            raise TobiiError(tr(f"no está el Stream Engine de Tobii en {self.dll_path}: instala Tobii Experience "
+                                "(o pon tobii_dll en mira.toml)",
+                                f"no Tobii Stream Engine at {self.dll_path}: install Tobii Experience "
+                                "(or set tobii_dll in mira.toml)"))
         self._dll = ctypes.CDLL(str(self.dll_path))
         self._dll.tobii_error_message.restype = c_char_p
         self._check(self._dll.tobii_api_create(ctypes.byref(self._api), None, None), "api_create")
@@ -97,8 +106,8 @@ class TobiiGaze(GazeSource):
         return (w, h) if w > 50 and h > 50 else None  # an unset display area is a few mm
 
     def pause(self, paused: bool) -> None:
-        """Stop or restart the gaze (and head) data. The tracker thread does it between callbacks:
-        the stream engine must not be called from two threads at once for one device."""
+        """Stop or restart the gaze (and head) data. The tracker thread does it between callbacks: the
+        engine may not be called from inside its own callbacks, and the device belongs to that thread."""
         self._want_paused = paused  # samples are dropped from now on; _apply_pause unsubscribes
 
     def stop(self) -> None:
@@ -138,10 +147,12 @@ class TobiiGaze(GazeSource):
         cb = _URL_CB(lambda url, _ud: urls.append(url.decode()))
         self._check(self._dll.tobii_enumerate_local_device_urls(self._api, cb, None), "enumerate")
         if not urls:
-            raise TobiiError(
+            raise TobiiError(tr(
+                "no se encontró ningún rastreador: revisa el cable USB y que el servicio de Tobii "
+                "(para el Eye Tracker 5: TobiiIS5LEYETRACKER5) esté corriendo",
                 "no eye tracker found: check the USB cable and that the Tobii runtime service "
                 "(for the Eye Tracker 5: TobiiIS5LEYETRACKER5) is running"
-            )
+            ))
         self.url = urls[0]
         self._check(
             self._dll.tobii_device_create(

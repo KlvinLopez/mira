@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from .i18n import tr
+
 VK = {
     "Backspace": 0x08, "Tab": 0x09, "Enter": 0x0D, "Escape": 0x1B, "Space": 0x20,
     "PageUp": 0x21, "PageDown": 0x22, "End": 0x23, "Home": 0x24,
@@ -28,7 +30,8 @@ def parse(name: str) -> int:
     for known, code in VK.items():
         if known.lower() == name.lower():
             return code
-    raise ValueError(f"unknown key {name!r}; use a name like PageDown or a code like 0x22")
+    raise ValueError(tr(f"tecla desconocida {name!r}; usa un nombre como PageDown o un código como 0x22",
+                        f"unknown key {name!r}; use a name like PageDown or a code like 0x22"))
 
 
 def name(code: int) -> str:

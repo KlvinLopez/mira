@@ -9,6 +9,8 @@ nothing is stored.
 
 from __future__ import annotations
 
+from .i18n import tr
+
 NAMES = ("top-left", "top-right", "bottom-left", "bottom-right", "top", "bottom", "left", "right")
 DEFAULT_PX = 160  # a corner zone is a square this big; an edge zone a strip this wide
 MAX_PX = 600
@@ -17,9 +19,12 @@ MAX_PX = 600
 def problem(names: object, px: object) -> str | None:
     """What is wrong with ring_zones / ring_zone_px in mira.toml; None when they are fine."""
     if not isinstance(names, list) or not all(isinstance(n, str) and n in NAMES for n in names):
-        return f"ring_zones = {names!r}; use a list of {', '.join(map(repr, NAMES))}, or [] for none"
+        options = ", ".join(map(repr, NAMES))
+        return tr(f"ring_zones = {names!r}; usa una lista de {options}, o [] para ninguna",
+                  f"ring_zones = {names!r}; use a list of {options}, or [] for none")
     if isinstance(px, bool) or not isinstance(px, int) or not 1 <= px <= MAX_PX:
-        return f"ring_zone_px = {px!r}; use a whole number of pixels from 1 to {MAX_PX}"
+        return tr(f"ring_zone_px = {px!r}; usa un número entero de píxeles, de 1 a {MAX_PX}",
+                  f"ring_zone_px = {px!r}; use a whole number of pixels from 1 to {MAX_PX}")
     return None
 
 

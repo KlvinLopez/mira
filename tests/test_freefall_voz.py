@@ -47,7 +47,7 @@ def test_freefalls_output_is_shown_as_it_comes_and_watched(monkeypatch, capsys):
     assert "parakeet:v3 ñ" in out and out.endswith("[confirm] x? [y/N] ")
 
 
-def test_hidden_freefall_asks_in_a_yes_no_box_and_gets_the_answer(monkeypatch):
+def test_hidden_freefall_asks_in_a_yes_no_box_and_gets_the_answer(monkeypatch, spanish):
     monkeypatch.setattr(fv, "ready", lambda: None)
     monkeypatch.setattr(fv, "_tones", lambda *notes: None)
     monkeypatch.setattr(fv.kernel32, "SetConsoleTitleW", lambda title: None)

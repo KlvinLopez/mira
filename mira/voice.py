@@ -22,7 +22,8 @@ import subprocess
 import threading
 from pathlib import Path
 
-from . import win
+from . import i18n, win
+from .i18n import tr
 
 SCRIPT = Path(__file__).resolve().parent / "freefall_voz.py"
 MODELS = ("cloud", "local")  # cloud: the model in Freefall's config.toml; local: LOCAL_MODEL with Ollama
@@ -36,8 +37,10 @@ def python_of(folder: str | Path) -> Path:
 def problem(folder: str | Path) -> str | None:
     """What is wrong with freefall = folder in mira.toml; None when Freefall is there."""
     if not python_of(folder).is_file() or not (Path(folder) / ".venv" / "Scripts" / "freefall.exe").is_file():
-        return (f"off: no Freefall install in {folder} (looked for .venv\\Scripts\\python.exe and freefall.exe "
-                "there); set freefall in mira.toml to the folder you installed Freefall in")
+        return tr(f"apagada: no hay una instalación de Freefall en {folder} (busqué .venv\\Scripts\\python.exe y "
+                  "freefall.exe ahí); pon en freefall, en mira.toml, la carpeta donde instalaste Freefall",
+                  f"off: no Freefall install in {folder} (looked for .venv\\Scripts\\python.exe and freefall.exe "
+                  "there); set freefall in mira.toml to the folder you installed Freefall in")
     return None
 
 
@@ -86,8 +89,9 @@ class Voice:
             self._busy.release()
 
     def command(self) -> list[str]:
+        """freefall_voz.py with Freefall's Python; it speaks Mira's language (--lang)."""
         return ([str(python_of(self.freefall)), str(SCRIPT), "--oculto", "--freefall", str(self.freefall)]
-                + (["--local"] if self.local else []))
+                + (["--local"] if self.local else []) + ["--lang", i18n.current()])
 
     def start(self) -> None:
         if self._check(self.freefall):

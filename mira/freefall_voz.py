@@ -1,24 +1,25 @@
-"""Freefall por voz en modo real: escucha, actúa y vuelve a escuchar. Opcional: sólo con Freefall.
+"""Freefall by voice, in real mode: it listens, acts and listens again. Optional: only with Freefall.
 
-Freefall (https://github.com/walidboulanouar/freefall) es otro proyecto: un agente que usa la
-computadora por ti, por voz. Mira lo abre con el botón que tenga la acción "voice", si en mira.toml
-pones freefall = la carpeta de tu instalación de Freefall (la que tiene .venv). Corre con el
-Python de esa instalación, no con el de Mira:
+Freefall (https://github.com/walidboulanouar/freefall) is another project: an agent that uses the
+computer for you, by voice. Mira opens it with the button that has the "voice" action, if mira.toml
+has freefall = the folder of your Freefall install (the one with .venv). It runs with that
+install's Python, not with Mira's:
 
-  <freefall>\\.venv\\Scripts\\python.exe mira\\freefall_voz.py           modelo de su config.toml
-  <freefall>\\.venv\\Scripts\\python.exe mira\\freefall_voz.py --local   qwen3-vl:4b local (Ollama)
-  <freefall>\\.venv\\Scripts\\python.exe mira\\freefall_voz.py --oculto  sin ventana (así lo abre Mira)
+  <freefall>\\.venv\\Scripts\\python.exe mira\\freefall_voz.py           the model in its config.toml
+  <freefall>\\.venv\\Scripts\\python.exe mira\\freefall_voz.py --local   qwen3-vl:4b, local (Ollama)
+  <freefall>\\.venv\\Scripts\\python.exe mira\\freefall_voz.py --oculto  no window (how Mira opens it)
+  ... --lang es|en|auto: the language it speaks (Mira passes its own; auto: the language of Windows)
 
-Cada corrida de Freefall hace una tarea; al terminar, este programa lo vuelve a
-abrir. Un tono agudo avisa cada vez que ya te escucha. Antes de cada corrida, las
-tareas que otra corrida dejó a medias (cortadas, o una frase mal oída) se dan por
-terminadas, para que Freefall no las vea como pendientes.
+Each Freefall run does one task; when it ends, this program opens it again. A high
+tone says each time that it listens. Before each run, the tasks another run left
+half done (cut short, or a misheard phrase) are marked finished, so Freefall does
+not see them as pending.
 
-Cuando Freefall pregunta antes de enviar, borrar, pagar o escribir contraseñas:
-  - con ventana, ésta pasa al frente con tres tonos y respondes con el teclado
-    (y = sí; Enter solo = no). Ctrl+C la cierra.
-  - con --oculto, aparece un cuadro con Sí y No, encima de todo, con No marcado:
-    lo contestas con la mirada y el presentador. Mira lo cierra con el mismo botón que lo abrió.
+When Freefall asks before it sends, deletes, pays or types passwords:
+  - with a window, the window comes to the front with three tones and you answer
+    on the keyboard (y = yes; Enter alone = no). Ctrl+C closes it.
+  - with --oculto, a box with Yes and No shows above everything, with No selected:
+    you answer it with your gaze and the presenter. Mira closes it with the button that opened it.
 """
 
 from __future__ import annotations
@@ -35,6 +36,16 @@ import threading
 import time
 from contextlib import closing
 from pathlib import Path
+
+if __package__:
+    from . import i18n
+else:  # run as a script, with Freefall's Python: i18n.py sits next to this file
+    import importlib.util
+
+    _spec = importlib.util.spec_from_file_location("mira_i18n", Path(__file__).with_name("i18n.py"))
+    i18n = importlib.util.module_from_spec(_spec)
+    _spec.loader.exec_module(i18n)
+tr = i18n.tr
 
 LOCAL_MODEL = "ollama:qwen3-vl:4b"
 # Freefall opens the microphone right after this line: "[  0.062] voice: microphone -> VAD -> parakeet:v3"
@@ -146,14 +157,14 @@ def _tones(*notes: tuple[int, int]) -> None:
 
 
 def ready() -> None:
-    kernel32.SetConsoleTitleW("Freefall voz: te escucho")
-    print("\n=== Te escucho. ===", flush=True)
+    kernel32.SetConsoleTitleW(tr("Freefall voz: te escucho", "Freefall voice: listening"))
+    print(tr("\n=== Te escucho. ===", "\n=== Listening. ==="), flush=True)
     _tones((880, 110), (1320, 150))
 
 
 def ask_in_window(prompt: str) -> None:
     """Bring the window to the front: Freefall waits for an answer typed here."""
-    kernel32.SetConsoleTitleW("Freefall voz: te pregunta algo")
+    kernel32.SetConsoleTitleW(tr("Freefall voz: te pregunta algo", "Freefall voice: it asks you something"))
     hwnd = kernel32.GetConsoleWindow()
     if hwnd:
         user32.ShowWindow(hwnd, SW_RESTORE)
@@ -170,11 +181,18 @@ def ask_in_box(prompt: str, answer, box=None) -> None:
 
     def run() -> None:
         _tones((660, 160), (660, 160), (660, 160))
-        yes = box(f"Freefall quiere hacer esto:\n\n{what_it_asks(prompt)}\n\n¿Lo hago?", "Freefall pregunta") == IDYES
-        print(f"\n[respuesta: {'sí' if yes else 'no'}]", flush=True)
+        yes = box(question_text(prompt), tr("Freefall pregunta", "Freefall asks")) == IDYES
+        print(tr(f"\n[respuesta: {'sí' if yes else 'no'}]", f"\n[answer: {'yes' if yes else 'no'}]"), flush=True)
         answer("y\n" if yes else "\n")
 
     threading.Thread(target=run, daemon=True).start()
+
+
+def question_text(prompt: str) -> str:
+    """What the Yes/No box says: Freefall's question, with a line before and after it."""
+    what = what_it_asks(prompt)
+    return tr(f"Freefall quiere hacer esto:\n\n{what}\n\n¿Lo hago?",
+              f"Freefall wants to do this:\n\n{what}\n\nShall I do it?")
 
 
 def place(window: str, give_back: int) -> None:
@@ -192,7 +210,7 @@ def place(window: str, give_back: int) -> None:
 # -- the loop -----------------------------------------------------------------
 def run_once(cmd: list[str], hidden: bool = False, cwd: Path | None = None) -> int:
     env = dict(os.environ, PYTHONUNBUFFERED="1", PYTHONIOENCODING="utf-8")
-    kernel32.SetConsoleTitleW("Freefall voz: abriendo")
+    kernel32.SetConsoleTitleW(tr("Freefall voz: abriendo", "Freefall voice: opening"))
     # With a window, Freefall reads its answers from it; hidden, from the question box.
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env, cwd=cwd,
                             stdin=subprocess.PIPE if hidden else None)
@@ -220,44 +238,62 @@ def run_once(cmd: list[str], hidden: bool = False, cwd: Path | None = None) -> i
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="Freefall por voz en modo real, una tarea tras otra")
-    ap.add_argument("--local", action="store_true", help=f"modelo en esta computadora ({LOCAL_MODEL})")
-    ap.add_argument("--oculto", action="store_true", help="sin ventana: pregunta con un cuadro de Sí y No (Mira)")
+    first = argparse.ArgumentParser(add_help=False)  # the language first, so that --help speaks it too
+    first.add_argument("--lang", default="auto")
+    i18n.use(first.parse_known_args(argv)[0].lang)
+    ap = argparse.ArgumentParser(description=tr("Freefall por voz en modo real, una tarea tras otra",
+                                                "Freefall by voice, in real mode, one task after another"))
+    ap.add_argument("--local", action="store_true",
+                    help=tr(f"modelo en esta computadora ({LOCAL_MODEL})", f"a model on this computer ({LOCAL_MODEL})"))
+    ap.add_argument("--oculto", action="store_true",
+                    help=tr("sin ventana: pregunta con un cuadro de Sí y No (Mira)",
+                            "no window: it asks in a Yes/No box (as Mira opens it)"))
     ap.add_argument("--freefall", type=Path, default=None,
-                    help="carpeta de la instalación de Freefall (sin nada: la del Python que corre esto)")
-    ap.add_argument("--ventana", default="", help="LEFT,TOP,WIDTH,HEIGHT de esta ventana")
-    ap.add_argument("--devolver", type=int, default=0, help="ventana que recupera el foco al abrir")
+                    help=tr("carpeta de la instalación de Freefall (sin nada: la del Python que corre esto)",
+                            "the folder of the Freefall install (none: the one whose Python runs this)"))
+    ap.add_argument("--ventana", default="", help=tr("LEFT,TOP,WIDTH,HEIGHT de esta ventana",
+                                                     "LEFT,TOP,WIDTH,HEIGHT of this window"))
+    ap.add_argument("--devolver", type=int, default=0, help=tr("ventana que recupera el foco al abrir",
+                                                               "the window that gets the focus back on opening"))
+    ap.add_argument("--lang", choices=i18n.CHOICES, default="auto",
+                    help=tr("idioma: auto (el de Windows), es o en", "language: auto (that of Windows), es or en"))
     args = ap.parse_args(argv)
 
     place(args.ventana, args.devolver)
     folder_ff = args.freefall or install_folder()
     exe = freefall_exe(folder_ff)
     if not exe.exists():
-        print(f"No encuentro Freefall en {exe}.")
+        print(tr(f"No encuentro Freefall en {exe}.", f"Cannot find Freefall at {exe}."))
         return 2
-    print("Freefall por voz, modo real: hace clic y escribe en esta computadora.")
-    print(f"  Modelo: {LOCAL_MODEL + ' en esta computadora' if args.local else 'el de su config.toml'}.")
-    print("  Esc dos veces detiene la tarea en curso. Ctrl+C aquí cierra Freefall.")
-    print("  Antes de enviar, borrar, pagar o escribir contraseñas te pregunta.\n", flush=True)
+    print(tr("Freefall por voz, modo real: hace clic y escribe en esta computadora.",
+             "Freefall by voice, real mode: it clicks and types on this computer."))
+    print(tr(f"  Modelo: {LOCAL_MODEL + ' en esta computadora' if args.local else 'el de su config.toml'}.",
+             f"  Model: {LOCAL_MODEL + ' on this computer' if args.local else 'the one in its config.toml'}."))
+    print(tr("  Esc dos veces detiene la tarea en curso. Ctrl+C aquí cierra Freefall.",
+             "  Esc twice stops the task under way. Ctrl+C here closes Freefall."))
+    print(tr("  Antes de enviar, borrar, pagar o escribir contraseñas te pregunta.\n",
+             "  Before it sends, deletes, pays or types passwords, it asks you.\n"), flush=True)
     cmd = command(args.local, exe)
     folder = data_dir()
     quick = 0
     try:
         while True:
             if n := forget_old_tasks(folder):
-                print(f"(di por terminadas {n} tareas que quedaron a medias)", flush=True)
+                print(tr(f"(di por terminadas {n} tareas que quedaron a medias)",
+                         f"(marked {n} half-done tasks as finished)"), flush=True)
             t0 = time.monotonic()
             code = run_once(cmd, args.oculto, cwd=folder_ff)
 
             quick = quick + 1 if time.monotonic() - t0 < QUICK_S else 0
             if wait := wait_after(quick):
-                print(f"\n--- Freefall se cerró al arrancar (código {code}). Lo intento de nuevo en {wait} s. ---",
+                print(tr(f"\n--- Freefall se cerró al arrancar (código {code}). Lo intento de nuevo en {wait} s. ---",
+                         f"\n--- Freefall closed as it started (code {code}). Trying again in {wait} s. ---"),
                       flush=True)
                 time.sleep(wait)
             else:
-                print("\n--- Vuelvo a escuchar. ---", flush=True)
+                print(tr("\n--- Vuelvo a escuchar. ---", "\n--- Listening again. ---"), flush=True)
     except KeyboardInterrupt:
-        print("\nFreefall cerrado.")
+        print(tr("\nFreefall cerrado.", "\nFreefall closed."))
         return 0
 
 

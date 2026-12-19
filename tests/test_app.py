@@ -466,7 +466,8 @@ def test_home_button_turns_the_voice_on_then_off_and_lets_go_of_held_keys():
     assert v.on
     _, cmd, flags = calls[0]
     assert cmd[0] == r"C:\ff\.venv\Scripts\python.exe"  # Freefall's own Python, not Mira's
-    assert cmd[1].endswith("freefall_voz.py") and cmd[2:] == ["--oculto", "--freefall", r"C:\ff", "--local"]
+    assert cmd[1].endswith("freefall_voz.py")
+    assert cmd[2:] == ["--oculto", "--freefall", r"C:\ff", "--local", "--lang", "en"]  # it speaks Mira's language
     assert flags == subprocess.CREATE_NO_WINDOW  # nothing on screen
     v._toggle()
     assert not v.on and calls[1:] == [("kill", 4242), ("release",)]

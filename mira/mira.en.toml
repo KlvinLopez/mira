@@ -1,0 +1,104 @@
+# Mira: your gaze points, a presenter clicks.
+#
+# These are the default settings. To change them, copy this file to your
+# folder (python -m mira --init) and edit it there: %USERPROFILE%\.config\mira\mira.toml
+# There is a complete example, already tested, in examples\tobii-et5-baseus.en.toml.
+
+# Mira's language: "auto" (the language of Windows), "es" (Spanish) or "en" (English).
+language = "auto"
+
+# The eye tracker: "tobii" (Tobii Eye Tracker 5 and similar ones, with Tobii
+# Experience installed), "mouse" (no tracker: the mouse stands in for your gaze,
+# to try Mira) or "package.module:Class" for one of your own (see mira/gaze.py).
+tracker = "tobii"
+
+# Only if Tobii Experience put its DLL somewhere else ("" = where Tobii puts it).
+tobii_dll = ""
+
+# The screen the tracker is mounted on. "auto" works it out from the size you
+# set in Tobii Experience; or set it yourself: "DISPLAY1", "DISPLAY2"...
+# (Mira lists them when it starts).
+#
+# trust_tobii: true if Tobii Experience is set up for the screen the Tobii is
+# on (Mira uses its calibration there). false = "free mode": the Tobii is
+# somewhere Tobii Experience does not know about, and Mira makes its own map of
+# each screen. In free mode, set screen yourself.
+screen = "auto"
+trust_tobii = true
+
+# The ring that shows where you are looking: "always", "click" (only for a
+# moment, where each click lands), "aiming" (only while you hold a button) or "off".
+# The button with the "ring" action switches between "always" and "click".
+ring = "always"
+ring_size = 36
+
+# With snapping, the ring sits on the button that would get the click, before
+# you press. false = the ring is always where you look.
+ring_on_target = true
+
+# Hard zones: there the ring shows even when ring is "click" or "aiming", so
+# you can see which button the click goes to. Options: "top-left", "top-right",
+# "bottom-left", "bottom-right" (corners of ring_zone_px by ring_zone_px),
+# "top", "bottom", "left", "right" (strips ring_zone_px wide). They count on
+# every screen. [] = none.
+ring_zones = []
+ring_zone_px = 160
+
+# The ring moves only when your eyes settle somewhere else:
+# fixation_px: how much your gaze can shake and still be the same point.
+# settle_ms: how long it must stay in a new place for the ring to move there.
+# blink_hold_ms: how long the ring stays put if the tracker loses your eyes (a blink).
+fixation_px = 50
+settle_ms = 80
+blink_hold_ms = 500
+
+# Snapping: the click lands in the middle of the small button, tab or icon
+# nearest to where you look, if it is less than snap_px pixels away. If you look
+# at a text box, or nothing near can be clicked, or Windows takes more than
+# 130 ms to say what is there, the click lands where you look. 0 = no snapping.
+snap_px = 24
+
+# Lupa (the magnifier): copies what is around your gaze, zoom times bigger (2 to
+# 6), to the middle of that screen, where the tracker aims best. Look there at
+# what you want and press: the click lands on that spot of the real screen. The
+# button with the "zoom" action opens it. The big X under its corner closes it
+# with no click (look at it and press); so do its button again, any other one,
+# or 10 seconds. The copy lives only in memory.
+zoom = 3
+
+# Lupa on its own: if you look steadily at one of these zones for lupa_dwell_ms,
+# the lupa opens by itself. Same options as ring_zones; [] = never by itself.
+lupa_zones = []
+lupa_zone_px = 160
+lupa_dwell_ms = 1000
+
+# Buttons with the scroll_up / scroll_down action, held down: how many wheel
+# notches per second (5 to 60).
+scroll_speed = 20
+
+# The presenter's USB receiver, as VID_xxxx&PID_xxxx: only its keys click; the
+# same keys on your keyboard keep working as always. To find yours:
+# python -m mira --learn
+# Empty ("") = the keys of ANY keyboard click: fill it in before you set
+# buttons below.
+presenter = ""
+
+# Optional: the voice of Freefall (another project, https://github.com/walidboulanouar/freefall),
+# which the button with the "voice" action turns on and off. freefall = the folder of
+# your Freefall install (the one with .venv inside); "" = no voice.
+# voice: "cloud" (the model in Freefall's config.toml) or "local" (qwen3-vl:4b with Ollama).
+freefall = ""
+voice = "cloud"
+
+# Presenter buttons -> action. Actions: "left_click", "right_click",
+# "zoom" (opens the lupa), "scroll_up", "scroll_down", "gaze" (turns your gaze off
+# and on: with no ring, the click lands where the pointer is), "ring" (shows or
+# hides the ring), "windows" (the Start menu of the screen you look at), "voice"
+# (Freefall's voice), "none" (does nothing), "pass" (leaves the key as it is).
+# A long press can send a combination: write it in quotes,
+# like "Alt+Tab" (a Shift, Ctrl, Alt or Win modifier, + and the key).
+# With no buttons, Mira only shows the ring. Many presenters send PageDown and
+# PageUp; python -m mira --learn tells you what yours sends. For example:
+#   PageDown = "left_click"
+#   PageUp = "right_click"
+[buttons]

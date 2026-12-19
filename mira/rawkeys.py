@@ -18,6 +18,7 @@ from collections.abc import Callable
 from ctypes import wintypes as w
 
 from . import win
+from .i18n import tr
 
 user32, kernel32 = win.user32, win.kernel32
 user32.RegisterRawInputDevices.argtypes = [ctypes.c_void_p, w.UINT, w.UINT]
@@ -72,10 +73,14 @@ class RawKeys:
         user32.RegisterClassW(ctypes.byref(wc))
         self.hwnd = user32.CreateWindowExW(0, cls, "mira keys", 0, 0, 0, 0, 0, w.HWND(HWND_MESSAGE), None, hinst, None)
         if not self.hwnd:
-            raise OSError(f"cannot create the Raw Input window (error {ctypes.get_last_error()})")
+            error = ctypes.get_last_error()
+            raise OSError(tr(f"no se puede crear la ventana de Raw Input (error {error})",
+                             f"cannot create the Raw Input window (error {error})"))
         self._registered: list[tuple[int, int]] = []
         if not self._register(KEYBOARD):
-            raise OSError(f"cannot listen to Raw Input (error {ctypes.get_last_error()})")
+            error = ctypes.get_last_error()
+            raise OSError(tr(f"no se puede escuchar Raw Input (error {error})",
+                             f"cannot listen to Raw Input (error {error})"))
         self._register(CONSUMER)  # without it, volume keys simply stay volume keys
         # Consumer control reports per device: when the last one came, the last with a key down,
         # and whether a key is down now.

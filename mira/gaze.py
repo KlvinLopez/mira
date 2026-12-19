@@ -35,6 +35,8 @@ import time
 from collections import deque
 from dataclasses import dataclass
 
+from .i18n import tr
+
 # A sample as Mira reads it: (time.monotonic() when it arrived, (x, y) or None when no eyes were seen).
 Sample = tuple[float, "tuple[float, float] | None"]
 
@@ -179,12 +181,16 @@ def open_source(cfg: dict) -> GazeSource:
     path = SOURCES.get(spec.lower(), spec)
     module, _, cls_name = path.partition(":")
     if not module or not cls_name:
-        raise GazeError(f"tracker = {spec!r}: use {' or '.join(map(repr, SOURCES))}, "
-                        "or 'package.module:Class' for a source of your own")
+        raise GazeError(tr(f"tracker = {spec!r}: usa {' o '.join(map(repr, SOURCES))}, "
+                           "o 'paquete.modulo:Clase' para una fuente tuya",
+                           f"tracker = {spec!r}: use {' or '.join(map(repr, SOURCES))}, "
+                           "or 'package.module:Class' for a source of your own"))
     try:
         cls = getattr(importlib.import_module(module), cls_name)
     except (ImportError, AttributeError) as exc:
-        raise GazeError(f"tracker = {spec!r}: cannot load it ({exc})") from exc
+        raise GazeError(tr(f"tracker = {spec!r}: no se puede cargar ({exc})",
+                           f"tracker = {spec!r}: cannot load it ({exc})")) from exc
     if not (isinstance(cls, type) and issubclass(cls, GazeSource)):
-        raise GazeError(f"tracker = {spec!r}: {cls_name} is not a GazeSource (see mira/gaze.py)")
+        raise GazeError(tr(f"tracker = {spec!r}: {cls_name} no es un GazeSource (ver mira/gaze.py)",
+                           f"tracker = {spec!r}: {cls_name} is not a GazeSource (see mira/gaze.py)"))
     return cls.from_config(cfg)

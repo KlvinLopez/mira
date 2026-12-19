@@ -27,14 +27,19 @@ test = ["pytest>=8"]
 
 [project.scripts]
 mira = "mira.app:main"
-mira-probar = "mira.probar:main"
-mira-orillas = "mira.orillas:main"
+mira-probar = "mira.probar:main"   # the guided test (Spanish name; mira-test is the same)
+mira-test = "mira.probar:main"
+mira-orillas = "mira.orillas:main" # the edge test (mira-edges is the same)
+mira-edges = "mira.orillas:main"
+
+[project.gui-scripts]
+mira-setup = "mira.setup:main"     # the setup wizard
 
 [tool.setuptools]
 packages = ["mira"]
 
 [tool.setuptools.package-data]
-mira = ["mira.toml"]
+mira = ["mira.toml", "mira.en.toml", "mira.ico"]
 
 [tool.setuptools.dynamic]
 version = { attr = "mira.__version__" }

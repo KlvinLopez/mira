@@ -1,0 +1,47 @@
+name: Cómo te fue / How it went
+description: Probaste Mira; cuéntanos qué funcionó y qué no. / You tried Mira; tell us what worked and what did not.
+labels: ["reporte"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gracias por probar Mira. No pegues aquí nada que hayas escrito ni datos de tu mirada.
+        Thanks for trying Mira. Do not paste anything you typed, nor gaze data.
+  - type: input
+    id: tracker
+    attributes:
+      label: Rastreador / Eye tracker
+      placeholder: Tobii Eye Tracker 5
+    validations:
+      required: true
+  - type: input
+    id: presenter
+    attributes:
+      label: Presentador / Presenter
+      placeholder: Baseus, Logitech R400, ninguno / none...
+  - type: input
+    id: screens
+    attributes:
+      label: Pantallas / Screens
+      placeholder: "2: laptop 15\" + monitor 27\" (Tobii en el monitor / on the monitor)"
+  - type: input
+    id: system
+    attributes:
+      label: Windows, Python, versión de Mira / Mira version
+      placeholder: Windows 11 24H2, Python 3.12.10, Mira 0.1.0a1
+  - type: dropdown
+    id: install
+    attributes:
+      label: ¿Cómo lo instalaste? / How did you install it?
+      options:
+        - Una línea / one line (irm | iex)
+        - Desde el código / from source
+  - type: textarea
+    id: worked
+    attributes:
+      label: Qué funcionó / What worked
+  - type: textarea
+    id: failed
+    attributes:
+      label: Qué falló o fue difícil / What failed or was hard
+      description: Si Mira mostró un error, pégalo. / If Mira showed an error, paste it.

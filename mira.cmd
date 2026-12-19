@@ -1,19 +1,13 @@
 @echo off
-rem Mira como administrador: tu mirada apunta y el presentador hace clic, tambien en las
-rem ventanas de administrador (Administrador de tareas, instaladores, configuracion).
-rem Windows pide permiso de administrador cada vez que lo abres.
-rem Sin administrador, desde esta carpeta:  py -3.12 -m mira
-fltmc >nul 2>&1
-if errorlevel 1 (
-  powershell -NoProfile -Command "Start-Process -FilePath '%~f0' -Verb RunAs"
-  if errorlevel 1 (echo No se abrio como administrador. & pause)
-  exit /b
-)
-title Mira
+rem Mira as administrator, straight from this folder (no install needed): it also clicks in
+rem administrator windows (Task Manager, installers). Windows asks for permission each time.
+rem Mira como administrador, desde esta carpeta (sin instalar): tambien hace clic en ventanas
+rem de administrador (Administrador de tareas, instaladores). Windows pide permiso cada vez.
+rem Without administrator / sin administrador:  py -3.12 -m mira
 cd /d "%~dp0"
 if exist "%~dp0.venv\Scripts\python.exe" (
-  "%~dp0.venv\Scripts\python.exe" -m mira
+  "%~dp0.venv\Scripts\python.exe" -m mira.launch --admin %*
 ) else (
-  py -3.12 -m mira
+  py -3.12 -m mira.launch --admin %*
 )
-pause
+if errorlevel 1 pause

@@ -1,0 +1,39 @@
+name: release
+
+# Push a tag such as v0.1.0a1: the tests run, the wheel is built from that tag, and a GitHub
+# release gets the wheel and its SHA256SUMS. install.ps1 downloads exactly those two files.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --disable-pip-version-check pytest
+      - run: python -m pytest -q
+      - name: Build
+        shell: bash
+        run: |
+          python -m pip wheel --disable-pip-version-check --no-deps -w dist .
+          version="${GITHUB_REF_NAME#v}"
+          test -f "dist/mira_gaze-${version}-py3-none-any.whl" || { echo "mira.__version__ is not ${version}"; exit 1; }
+          grep -q "Version = \"${version}\"" install.ps1 || { echo "install.ps1 does not install ${version}"; exit 1; }
+          cd dist && sha256sum --text *.whl | sed 's/ \*/  /' > SHA256SUMS && cat SHA256SUMS
+      - name: Publish
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prerelease=""
+          case "$GITHUB_REF_NAME" in *a*|*b*|*rc*) prerelease="--prerelease" ;; esac
+          gh release create "$GITHUB_REF_NAME" dist/*.whl dist/SHA256SUMS $prerelease \
+            --title "Mira $GITHUB_REF_NAME" \
+            --notes "Install / instalar (PowerShell): \`irm https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/main/install.ps1 | iex\`"

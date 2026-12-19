@@ -12,6 +12,7 @@ import threading
 
 from . import screens, win
 from .gaze import GazeError, GazeSource
+from .i18n import tr
 
 
 class MouseGaze(GazeSource):
@@ -20,6 +21,7 @@ class MouseGaze(GazeSource):
 
     def __init__(self, screen_name: str = ""):
         super().__init__()
+        self.name = tr("mouse (sin rastreador)", "mouse (no eye tracker)")
         self.screen_name = screen_name  # "" = the main screen
         self.screen: screens.Screen | None = None
         self._stop = threading.Event()
@@ -34,9 +36,11 @@ class MouseGaze(GazeSource):
         found = screens.list_screens()
         pick = [s for s in found if (s.name.lower() == self.screen_name.lower() if self.screen_name else s.primary)]
         if not pick:
-            raise GazeError(f"no screen named {self.screen_name}; screens: {', '.join(s.name for s in found)}")
+            names = ", ".join(s.name for s in found)
+            raise GazeError(tr(f"no hay una pantalla llamada {self.screen_name}; pantallas: {names}",
+                               f"no screen named {self.screen_name}; screens: {names}"))
         self.screen = pick[0]
-        self.name = f"mouse on {self.screen.name} (no eye tracker)"
+        self.name = tr(f"mouse en {self.screen.name} (sin rastreador)", f"mouse on {self.screen.name} (no eye tracker)")
         self.status = "ok"
         self._thread = threading.Thread(target=self._run, name="mouse-gaze", daemon=True)
         self._thread.start()

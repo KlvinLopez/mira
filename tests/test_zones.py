@@ -132,7 +132,7 @@ def zones_inside(x, y, zone):
     return zones.inside(TOP.left + x, TOP.top + y, TOP, [zone], zones.DEFAULT_PX)
 
 
-def test_the_edge_test_places_the_gaze_as_mira_does_without_keeping_it_on_the_screen():
+def test_the_edge_test_places_the_gaze_as_mira_does_without_keeping_it_on_the_screen(spanish):
     from mira import orillas
 
     assert orillas.placed(0.5, 0.5, TOP, TOP, [], False) == (959.5, -540.5)
@@ -142,7 +142,7 @@ def test_the_edge_test_places_the_gaze_as_mira_does_without_keeping_it_on_the_sc
     assert orillas.way(4, 31) == "31 px abajo y 4 px a la derecha" and orillas.way(1, -2) == "en el punto"
 
 
-def test_the_edge_test_names_the_hard_zones_and_an_even_error():
+def test_the_edge_test_names_the_hard_zones_and_an_even_error(spanish):
     from mira import orillas
 
     measured = [("en el centro", None, 3, 4), ("arriba a la izquierda", "top-left", 2, 30),

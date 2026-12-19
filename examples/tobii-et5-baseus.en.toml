@@ -1,0 +1,110 @@
+# Example tested with a Tobii Eye Tracker 5 + a Baseus presenter (receiver "Wireless Present"),
+# on Windows 11.
+# To use it: python -m mira --init examples\tobii-et5-baseus.en.toml
+# It has every setting: change them as you like in the copy.
+# In Spanish: examples\tobii-et5-baseus.toml (the same settings).
+
+# Mira's language: "auto" (the language of Windows), "es" (Spanish) or "en" (English).
+language = "auto"
+
+tracker = "tobii"
+
+# The screen the Tobii is mounted on. "auto" works it out from the size you
+# set in Tobii Experience; or set it yourself: "DISPLAY1", "DISPLAY2"...
+#
+# trust_tobii: true if Tobii Experience is set up for the screen the Tobii is
+# on (Mira uses its calibration there). false = "free mode": the Tobii is
+# somewhere Tobii Experience does not know about (on another screen, say), and
+# Mira makes its own map of each screen. In free mode, set screen yourself.
+#
+# The Tobii lies flat, along the bottom edge of the screen: turned 90°, it finds
+# your head but not your eyes.
+screen = "auto"
+trust_tobii = true
+
+# The ring that shows where you are looking: "always", "click" (only for a
+# moment, where each click lands), "aiming" (only while you hold a button) or "off".
+# The button with the "ring" action switches between "always" and "click".
+ring = "click"
+ring_size = 36
+
+# With snapping, the ring sits on the button that would get the click, before
+# you press. false = the ring is always where you look.
+ring_on_target = true
+
+# Hard zones: there the ring shows even when ring is "click" or "aiming", so
+# you can see which button the click goes to and fix your look before you press.
+# Options: "top-left", "top-right", "bottom-left", "bottom-right" (corners of
+# ring_zone_px by ring_zone_px), "top", "bottom", "left", "right" (strips
+# ring_zone_px wide). They count on every screen. [] = none.
+# Off here: along those edges the lupa now opens by itself instead (lupa_zones, below).
+# To use them again: ring_zones = ["top-left", "top-right"]
+ring_zones = []
+ring_zone_px = 160
+
+# The ring moves only when your eyes settle somewhere else:
+# fixation_px: how much your gaze can shake and still be the same point.
+# settle_ms: how long it must stay in a new place for the ring to move there.
+# blink_hold_ms: how long the ring stays put if the Tobii loses your eyes (a blink).
+fixation_px = 50
+settle_ms = 80
+blink_hold_ms = 500
+
+# Snapping: the click lands in the middle of the small button, tab or icon
+# nearest to where you look, if it is less than snap_px pixels away (24 px is
+# about 6.5 mm on a 24" monitor at 1920x1080). If you look at a text box, or
+# nothing near can be clicked, or Windows takes more than 130 ms to say what is there,
+# the click lands where you look. 0 = no snapping.
+snap_px = 24
+
+# Lupa (the magnifier): copies what is around your gaze, zoom times bigger (2 to
+# 6), to the middle of that screen, where the Tobii aims best. Look there at what
+# you want and press: the click lands on that spot of the real screen. The button
+# with the "zoom" action opens it (the main button, held), wherever you look.
+# The big X under its corner closes it with no click (look at it and press); so do
+# its button again, any other one, or 10 seconds with no click.
+zoom = 3
+
+# Lupa on its own: if you look steadily at one of these hard zones for
+# lupa_dwell_ms, the lupa opens by itself. Same options as ring_zones; [] = never
+# by itself. Here, the four edges of every screen, strips 160 px wide: the
+# taskbar, the tabs and the browser's buttons are there, and there the Tobii aims worst.
+lupa_zones = ["top", "bottom", "left", "right"]
+lupa_zone_px = 160
+lupa_dwell_ms = 1000
+
+# Volume up and volume down, held: how many wheel notches per second (5 to 60).
+# 20 is fast from the first moment; 10 goes half as fast.
+scroll_speed = 20
+
+# The presenter's USB receiver. Only its keys click: the same keys on your
+# keyboard keep working as always. Empty ("") = the keys of any keyboard click.
+presenter = "VID_1EA7&PID_1066"
+
+# Freefall's voice (optional), which the button with the "voice" action turns on
+# and off. It runs with no window; before it sends, deletes, pays or types
+# passwords, it asks you in a box with Yes and No. freefall = the folder of your
+# Freefall install (with .venv inside); "" = no voice (the button does nothing).
+# voice: "cloud" (the model in Freefall's config.toml) or "local"
+# (qwen3-vl:4b with Ollama).
+freefall = ""
+voice = "cloud"
+
+# Presenter buttons -> action. Actions: "left_click", "right_click",
+# "voice" (turns Freefall's voice on and off, if freefall is set),
+# "gaze" (turns your gaze off and on: with no ring, the click lands where the pointer is), "ring" (shows or
+# hides the ring), "windows" (the Start menu), "scroll_up", "scroll_down", "zoom"
+# (opens the lupa), "none" (does nothing), "pass" (leaves the key as it is). The
+# same keys on your keyboard do not change.
+# A long press can send a combination: write it in quotes,
+# like "Alt+Tab" (a Shift, Ctrl, Alt or Win modifier, + and the key).
+# This is how the Baseus sends its buttons (tap / held):
+[buttons]
+PageDown = "left_click"     # main button
+B = "zoom"                  # main button, held: the lupa
+PageUp = "right_click"      # back
+"Shift+F5" = "none"         # back, held: nothing (else the browser reloads the page)
+Tab = "gaze"                # home
+"Alt+Tab" = "voice"         # home, held
+VolumeUp = "scroll_up"      # volume up: the page goes up; held, it keeps going; two taps: to the top
+VolumeDown = "scroll_down"  # volume down: the page goes down; held, it keeps going; two taps: to the bottom

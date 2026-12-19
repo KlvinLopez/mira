@@ -1,7 +1,11 @@
-# Ejemplo probado: Tobii Eye Tracker 5 + presentador Baseus (receptor "Wireless Present")
-# + Windows 11 con tres pantallas, la persona a unos 85 cm del Tobii.
+# Ejemplo probado con Tobii Eye Tracker 5 + presentador Baseus (receptor "Wireless Present"),
+# en Windows 11.
 # Para usarlo: python -m mira --init examples\tobii-et5-baseus.toml
 # Trae todos los ajustes: cámbialos a tu gusto en la copia.
+# En inglés: examples\tobii-et5-baseus.en.toml (los mismos ajustes).
+
+# Idioma de Mira: "auto" (el de Windows), "es" (español) o "en" (inglés).
+language = "auto"
 
 tracker = "tobii"
 
@@ -10,11 +14,11 @@ tracker = "tobii"
 #
 # trust_tobii: true si Tobii Experience está configurado para la pantalla donde
 # está el Tobii (Mira usa su calibración ahí). false = "modo libre": el Tobii
-# está donde Tobii Experience no lo sabe (por ejemplo, girado en la vertical) y
+# está donde Tobii Experience no lo sabe (por ejemplo, en otra pantalla) y
 # Mira hace su propio mapa de cada pantalla. En modo libre pon screen a mano.
 #
-# Probado: girado 90° en el borde de una pantalla vertical, el Tobii encuentra
-# tu cabeza pero no tus ojos (0 % del tiempo). Va acostado, en el borde de abajo.
+# El Tobii va acostado, en el borde de abajo de la pantalla: girado 90°, encuentra
+# tu cabeza pero no tus ojos.
 screen = "auto"
 trust_tobii = true
 
