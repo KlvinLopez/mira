@@ -1,0 +1,108 @@
+# Ejemplo probado: Tobii Eye Tracker 5 + presentador Baseus (receptor "Wireless Present")
+# + Windows 11 con tres pantallas, la persona a unos 85 cm del Tobii.
+# Para usarlo: python -m mira --init examples\tobii-et5-baseus.toml
+# Trae todos los ajustes: cámbialos a tu gusto en la copia.
+
+tracker = "tobii"
+
+# Pantalla donde está montado el Tobii. "auto" la deduce del tamaño que
+# configuraste en Tobii Experience; o ponla a mano: "DISPLAY1", "DISPLAY2"...
+#
+# trust_tobii: true si Tobii Experience está configurado para la pantalla donde
+# está el Tobii (Mira usa su calibración ahí). false = "modo libre": el Tobii
+# está donde Tobii Experience no lo sabe (por ejemplo, girado en la vertical) y
+# Mira hace su propio mapa de cada pantalla. En modo libre pon screen a mano.
+#
+# Probado: girado 90° en el borde de una pantalla vertical, el Tobii encuentra
+# tu cabeza pero no tus ojos (0 % del tiempo). Va acostado, en el borde de abajo.
+screen = "auto"
+trust_tobii = true
+
+# Anillo que muestra a dónde estás viendo: "always", "click" (sólo un momento
+# donde cae cada clic), "aiming" (sólo mientras mantienes un botón) u "off".
+# El botón con la acción "ring" cambia entre "always" y "click".
+ring = "click"
+ring_size = 36
+
+# Con el imán, el anillo se pone sobre el botón que recibiría el clic, antes de
+# que aprietes. false = el anillo siempre donde miras.
+ring_on_target = true
+
+# Zonas difíciles: ahí el anillo aparece aunque ring sea "click" o "aiming",
+# para que veas a qué botón va el clic y corrijas la vista antes de apretar.
+# Opciones: "top-left", "top-right", "bottom-left", "bottom-right" (esquinas de
+# ring_zone_px x ring_zone_px), "top", "bottom", "left", "right" (franjas de
+# ring_zone_px de ancho). Cuentan en cada pantalla. [] = ninguna.
+# Apagado: en esas orillas ahora se abre la lupa sola (lupa_zones, abajo).
+# Para volver a usarlo: ring_zones = ["top-left", "top-right"]
+ring_zones = []
+ring_zone_px = 160
+
+# El anillo se mueve sólo cuando tu vista se asienta en otro lugar:
+# fixation_px: qué tanto puede temblar la mirada y seguir siendo el mismo punto.
+# settle_ms: cuánto debe quedarse en un lugar nuevo para moverse ahí.
+# blink_hold_ms: cuánto se queda quieto si el Tobii pierde tus ojos (un parpadeo).
+fixation_px = 50
+settle_ms = 80
+blink_hold_ms = 500
+
+# Imán: el clic cae en el centro del botón, pestaña o ícono chico más cercano a
+# donde miras, si está a menos de snap_px píxeles (24 px son unos 6,5 mm en un
+# monitor de 24" a 1920x1080). Si miras un campo de texto, o no hay nada que se
+# pueda hacer clic cerca, o Windows tarda más de 130 ms en decir qué hay, el clic cae donde miras.
+# 0 = sin imán.
+snap_px = 24
+
+# Lupa: copia lo que rodea tu mirada, zoom veces más grande (de 2 a 6), al
+# centro de esa pantalla, donde el Tobii atina mejor. Mira ahí lo que quieres y
+# presiona: el clic cae en ese punto de la pantalla de verdad. La abre el botón
+# con la acción "zoom" (el principal, mantenido), donde sea que mires.
+# La X grande bajo su esquina la cierra sin clic (mírala y presiona); también su
+# botón otra vez, cualquier otro, o 10 segundos sin clic.
+zoom = 3
+
+# Lupa sola: si miras quieto lupa_dwell_ms una de estas zonas difíciles, la lupa
+# se abre sola. Mismas opciones que ring_zones; [] = nunca sola. Aquí, las cuatro
+# orillas de cada pantalla, franjas de 160 px: ahí están la barra de tareas, las
+# pestañas y los botones del navegador, y ahí el Tobii atina peor.
+lupa_zones = ["top", "bottom", "left", "right"]
+lupa_zone_px = 160
+lupa_dwell_ms = 1000
+
+# Subir y bajar volumen mantenidos: cuántas vueltas de rueda por segundo (de 5
+# a 60). 20 es rápido desde el primer momento; con 10 va a la mitad.
+scroll_speed = 20
+
+# El receptor USB del presentador. Sólo sus teclas hacen clic: las mismas
+# teclas desde tu teclado siguen funcionando como siempre. Vacío ("") = las
+# teclas de cualquier teclado hacen clic.
+presenter = "VID_1EA7&PID_1066"
+
+# La voz de Freefall (opcional), que enciende y apaga el botón con la acción
+# "voice". Corre sin ventana; antes de enviar, borrar, pagar o escribir
+# contraseñas te pregunta en un cuadro con Sí y No. freefall = la carpeta de tu
+# instalación de Freefall (con .venv adentro); "" = sin voz (el botón no hace
+# nada). voice: "cloud" (el modelo del config.toml de Freefall) o "local"
+# (qwen3-vl:4b con Ollama).
+freefall = ""
+voice = "cloud"
+
+# Botones del presentador -> acción. Acciones: "left_click", "right_click",
+# "voice" (enciende y apaga la voz de Freefall, si freefall está puesto),
+# "gaze" (apaga y enciende tu mirada: sin anillo, el clic cae donde está el puntero), "ring" (muestra u
+# oculta el anillo), "windows" (menú Inicio), "scroll_up", "scroll_down", "zoom"
+# (abre la lupa), "none" (no hace nada), "pass" (deja la tecla como está). Las
+# mismas teclas desde tu teclado no cambian.
+# Una pulsación larga puede mandar una combinación: escríbela entre comillas,
+# como "Alt+Tab" (modificador Shift, Ctrl, Alt o Win, + y la tecla).
+# Así manda sus botones el Baseus (toque / mantenido):
+[buttons]
+PageDown = "left_click"     # botón principal
+B = "zoom"                  # botón principal, mantenido: la lupa
+PageUp = "right_click"      # retroceso
+"Shift+F5" = "none"         # retroceso, mantenido: nada (si no, el navegador recarga la página)
+Tab = "gaze"                # casa
+"Alt+Tab" = "voice"         # casa, mantenido
+VolumeUp = "scroll_up"      # subir volumen: la página sube; mantenido, sigue; dos toques: hasta arriba
+VolumeDown = "scroll_down"  # bajar volumen: la página baja; mantenido, sigue; dos toques: hasta abajo
+

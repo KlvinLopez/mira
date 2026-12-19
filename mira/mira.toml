@@ -1,0 +1,101 @@
+# Mira: tu mirada apunta, un presentador hace clic.
+#
+# Estos son los valores de fábrica. Para cambiarlos, copia este archivo a tu
+# carpeta (python -m mira --init) y edítalo ahí: %USERPROFILE%\.config\mira\mira.toml
+# Hay un ejemplo completo, ya probado, en examples\tobii-et5-baseus.toml.
+
+# El rastreador de mirada: "tobii" (Tobii Eye Tracker 5 y parecidos, con Tobii
+# Experience instalado), "mouse" (sin rastreador: el mouse hace de mirada, para
+# probar Mira) o "paquete.modulo:Clase" para uno tuyo (ver mira/gaze.py).
+tracker = "tobii"
+
+# Sólo si Tobii Experience instaló su DLL en otro lugar ("" = donde la pone Tobii).
+tobii_dll = ""
+
+# Pantalla donde está montado el rastreador. "auto" la deduce del tamaño que
+# configuraste en Tobii Experience; o ponla a mano: "DISPLAY1", "DISPLAY2"...
+# (Mira las lista al arrancar).
+#
+# trust_tobii: true si Tobii Experience está configurado para la pantalla donde
+# está el Tobii (Mira usa su calibración ahí). false = "modo libre": el Tobii
+# está donde Tobii Experience no lo sabe y Mira hace su propio mapa de cada
+# pantalla. En modo libre pon screen a mano.
+screen = "auto"
+trust_tobii = true
+
+# Anillo que muestra a dónde estás viendo: "always", "click" (sólo un momento
+# donde cae cada clic), "aiming" (sólo mientras mantienes un botón) u "off".
+# El botón con la acción "ring" cambia entre "always" y "click".
+ring = "always"
+ring_size = 36
+
+# Con el imán, el anillo se pone sobre el botón que recibiría el clic, antes de
+# que aprietes. false = el anillo siempre donde miras.
+ring_on_target = true
+
+# Zonas difíciles: ahí el anillo aparece aunque ring sea "click" o "aiming",
+# para que veas a qué botón va el clic. Opciones: "top-left", "top-right",
+# "bottom-left", "bottom-right" (esquinas de ring_zone_px x ring_zone_px),
+# "top", "bottom", "left", "right" (franjas de ring_zone_px de ancho). Cuentan
+# en cada pantalla. [] = ninguna.
+ring_zones = []
+ring_zone_px = 160
+
+# El anillo se mueve sólo cuando tu vista se asienta en otro lugar:
+# fixation_px: qué tanto puede temblar la mirada y seguir siendo el mismo punto.
+# settle_ms: cuánto debe quedarse en un lugar nuevo para moverse ahí.
+# blink_hold_ms: cuánto se queda quieto si el rastreador pierde tus ojos (un parpadeo).
+fixation_px = 50
+settle_ms = 80
+blink_hold_ms = 500
+
+# Imán: el clic cae en el centro del botón, pestaña o ícono chico más cercano a
+# donde miras, si está a menos de snap_px píxeles. Si miras un campo de texto, o
+# no hay nada que se pueda hacer clic cerca, o Windows tarda más de 130 ms en
+# decir qué hay, el clic cae donde miras. 0 = sin imán.
+snap_px = 24
+
+# Lupa: copia lo que rodea tu mirada, zoom veces más grande (de 2 a 6), al
+# centro de esa pantalla, donde el rastreador atina mejor. Mira ahí lo que
+# quieres y presiona: el clic cae en ese punto de la pantalla de verdad. La abre
+# el botón con la acción "zoom". La X grande bajo su esquina la cierra sin clic
+# (mírala y presiona); también su botón otra vez, cualquier otro, o 10 segundos.
+# La copia sólo vive en memoria.
+zoom = 3
+
+# Lupa sola: si miras quieto lupa_dwell_ms una de estas zonas, la lupa se abre
+# sola. Mismas opciones que ring_zones; [] = nunca sola.
+lupa_zones = []
+lupa_zone_px = 160
+lupa_dwell_ms = 1000
+
+# Botones con la acción scroll_up / scroll_down mantenidos: cuántas vueltas de
+# rueda por segundo (de 5 a 60).
+scroll_speed = 20
+
+# El receptor USB del presentador, como VID_xxxx&PID_xxxx: sólo sus teclas
+# hacen clic; las mismas teclas desde tu teclado siguen funcionando como
+# siempre. Para saber cuál es el tuyo: python -m mira --learn
+# Vacío ("") = las teclas de CUALQUIER teclado hacen clic: llénalo antes de
+# poner botones abajo.
+presenter = ""
+
+# Opcional: la voz de Freefall (otro proyecto, https://github.com/walidboulanouar/freefall),
+# que enciende y apaga el botón con la acción "voice". freefall = la carpeta de
+# tu instalación de Freefall (la que tiene .venv adentro); "" = sin voz.
+# voice: "cloud" (el modelo del config.toml de Freefall) o "local" (qwen3-vl:4b con Ollama).
+freefall = ""
+voice = "cloud"
+
+# Botones del presentador -> acción. Acciones: "left_click", "right_click",
+# "zoom" (abre la lupa), "scroll_up", "scroll_down", "gaze" (apaga y enciende tu
+# mirada: sin anillo, el clic cae donde está el puntero), "ring" (muestra u
+# oculta el anillo), "windows" (menú Inicio de la pantalla que miras), "voice"
+# (la voz de Freefall), "none" (no hace nada), "pass" (deja la tecla como está).
+# Una pulsación larga puede mandar una combinación: escríbela entre comillas,
+# como "Alt+Tab" (modificador Shift, Ctrl, Alt o Win, + y la tecla).
+# Sin botones, Mira sólo muestra el anillo. Muchos presentadores mandan AvPág y
+# RePág; python -m mira --learn dice qué manda el tuyo. Por ejemplo:
+#   PageDown = "left_click"
+#   PageUp = "right_click"
+[buttons]
